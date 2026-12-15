@@ -305,7 +305,8 @@ async function kedamonoChars(token) {
   return out;
 }
 
-// When each character played each scenario: 通過記録 rows and the date of their 卓報告. Only a row
+// When each character played each scenario: 通過記録's 通過日 (filled in by hand for a campaign whose episodes
+// share one 卓報告; its first day counts), or else the date of the row's 卓報告. Without a 通過日, only a row
 // tied to one 卓報告 has a date: a row tied to several (すごろくしないと出られない部屋, played
 // five times with different characters) can't tell which session was this character's.
 // Every row also gives its PL人数 (1PL〜5PL以上, for the sheet book's HO傾向), dated or not.
@@ -317,13 +318,14 @@ async function runDates(token) {
     const taku = new Map((await allPages(token, TAKU_DB)).map(pg => [pg.id.replace(/-/g, ""), prop(pg.properties["日付"])]));
     for (const pg of await allPages(token, RUNS_DB)) {
       const dates = (prop(pg.properties["卓報告"]) || []).map(id => taku.get(id));
+      const date = prop(pg.properties["通過日"]) || (dates.length === 1 && dates[0]) || "";
       const solo = prop(pg.properties["立場"]) === "GMレス";
       const pl = prop(pg.properties["PL人数"]) || "";
       const title = prop(pg.properties["シナリオ"]) || "";
       const series = prop(pg.properties["シリーズ"]) || "";
       for (const id of prop(pg.properties["キャラ"]) || []) {
         if (!out.has(id)) out.set(id, []);
-        out.get(id).push({ title, date: dates.length === 1 && dates[0] ? dates[0] : "", solo, pl, series });
+        out.get(id).push({ title, date, solo, pl, series });
       }
     }
   } catch (e) { console.log(`通過記録・卓報告を読めませんでした (${e.message})。ギャラリーの最初のシナリオはシートの順になります。`); }
