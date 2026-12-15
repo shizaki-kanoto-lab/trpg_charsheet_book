@@ -102,30 +102,49 @@ async function sendRuns(list, before) {
   }
 }
 
-// 取り直し: the 通過記録 pages already made for these sheets, checked again against the sheet book
-// and 卓報告 (see runsPlanRefresh). The first press only lists the changes; the second writes them.
+// 取り直し: compares the source sheets as they are now with Notion (see runsPlanUpdate): scenarios
+// missing from the シナリオ欄, 通過記録 pages to make, and pages to bring up to date. The first press
+// only lists the changes; the second writes them.
 let rerunPlan = null;
+function resetRerun() {
+  if (rerunPlan) rerunPlan.btn.textContent = rerunPlan.btn.dataset.label;
+  rerunPlan = null;
+}
 async function rerun(list, btn) {
-  if (rerunPlan && rerunPlan.btn === btn) {
-    const changes = rerunPlan.changes; rerunPlan = null;
-    try {
-      await runsApplyRefresh(notion.token, changes, (d, n) => setMsg(`通過記録を直しています… ${d} / ${n}`));
-      setMsg(`通過記録を${changes.length}件直しました:\n` + changes.map(c => c.label).join("\n"));
-    } catch (e) { setMsg("通過記録を直せませんでした: " + e.message, true); }
-    btn.textContent = btn.dataset.label;
-    return;
-  }
+  if (!notion.token) { $("settings").open = true; setMsg("Notionのトークンを設定に入力してください。", true); return; }
   btn.dataset.label = btn.dataset.label || btn.textContent;
-  setMsg("通過記録を確かめています…");
+  const buttons = ["send", "sendAll", "rerun", "rerunAll"].map($);
+  buttons.forEach(b => b.disabled = true);
+  const explain = e => e.status === 404 ? "Notionの連携が「シート帳」「通過記録」「卓報告」のどれかにつながっていません" : e.message;
   try {
-    const changes = await runsPlanRefresh(notion.token, notion.db, list.map(i => i.url), Object.fromEntries(list.map(i => [i.url, i.solo || []])));
-    if (!changes.length) { setMsg("通過記録は今のままで合っています（直すところはありません）"); return; }
-    rerunPlan = { btn, changes };
-    btn.textContent = `この${changes.length}件を書き込む`;
-    setMsg(`直すところ ${changes.length}件（もう一度押すと書き込みます）:\n` + changes.map(c => `${c.label}\n  ` + c.what.join("\n  ")).join("\n"));
-  } catch (e) {
-    setMsg("通過記録を確かめられませんでした: " + (e.status === 404 ? "Notionの連携が「通過記録」か「卓報告」につながっていません" : e.message), true);
-  }
+    if (rerunPlan && rerunPlan.btn === btn) {
+      const { plan } = rerunPlan;
+      resetRerun();
+      try {
+        await runsApplyUpdate(notion.token, plan, (d, n) => setMsg(`Notionに書き込んでいます… ${d} / ${n}\nこの画面を閉じると止まります。もう一度押せば続きから直します。`));
+        setMsg([plan.sheets.length && `シート帳のシナリオ欄に追記しました: ${plan.sheets.length}人`, plan.add.length && `通過記録に追加しました: ${plan.add.length}件`,
+          plan.refresh.length && `通過記録を直しました: ${plan.refresh.length}件`].filter(Boolean).join("\n"));
+      } catch (e) { setMsg("途中で書き込めなくなりました: " + explain(e), true); }
+      showAllCount.cache = null;
+      return;
+    }
+    resetRerun();
+    setMsg("元のシートとNotionを見比べています…");
+    try {
+      const plan = await runsPlanUpdate(notion.token, notion.db, list.map(notionRecordFromItem), Object.fromEntries(list.map(i => [i.url, i.solo || []])));
+      const n = plan.sheets.length + plan.add.length + plan.refresh.length;
+      const part = (title, lines) => lines.length ? `${title}\n` + lines.join("\n") : "";
+      const notes = [part(`卓報告とつなげられないので通過記録に入れないもの ${plan.unlinked.length}件:`, plan.unlinked),
+        plan.missing.length ? `シート帳にまだない${plan.missing.length}人は「シート帳に送る」で追加してください。` : ""];
+      if (!n) { setMsg([plan.missing.length === list.length ? "" : "Notionは最新です（直すところはありません）", ...notes].filter(Boolean).join("\n")); return; }
+      rerunPlan = { btn, plan };
+      btn.textContent = `この${n}件を書き込む`;
+      setMsg([`直すところ ${n}件（もう一度押すと書き込みます）`,
+        part("シート帳のシナリオ欄に追記:", plan.sheets.map(s => `${s.label}\n  ` + s.what.join("\n  "))),
+        part("通過記録に追加:", plan.add.map(runsLabel)),
+        part("通過記録を直す:", plan.refresh.map(c => `${c.label}\n  ` + c.what.join("\n  "))), ...notes].filter(Boolean).join("\n"));
+    } catch (e) { setMsg("確かめられませんでした: " + explain(e), true); }
+  } finally { buttons.forEach(b => b.disabled = false); }
 }
 
 // Sites whose whole character list the extension can read with the visitor's login.
@@ -224,7 +243,7 @@ async function showPick(list) {
   pick.replaceChildren(...list.map((it, i) => new Option(`${it.role ? it.role + ": " : ""}${it.name}${it.plName ? `（PL ${it.plName}）` : ""}`, String(i))));
   const mine = Math.max(0, list.findIndex(it => plName && it.plName === plName));
   pick.value = String(mine);
-  pick.onchange = () => { showOne(list[Number(pick.value)]); showAllCount(); };
+  pick.onchange = () => { resetRerun(); showOne(list[Number(pick.value)]); showAllCount(); };
   $("pickBox").hidden = false;
   showOne(list[mine]);
 }

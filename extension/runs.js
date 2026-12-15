@@ -6,7 +6,7 @@
 if (typeof module !== "undefined" && typeof notionRequest === "undefined") {
   // Node: bring notion.js's helpers into this file's scope.
   // eslint-disable-next-line no-global-assign
-  ({ NOTION_GAP_MS, notionRequest, notionSleep, notionSplitHo, notionScenarioKey, notionSameScenario } = require("./notion.js"));
+  ({ NOTION_GAP_MS, notionRequest, notionSleep, notionSplitHo, notionScenarioKey, notionSameScenario, notionSameHo, notionMergeScenarios, notionScenarios, notionRich } = require("./notion.js"));
 }
 
 const RUNS_DB = "ad4ce7ad957d4f28ab6a94f427beec56";
@@ -200,21 +200,29 @@ async function runsCreate(token, p) {
 // GMレス, 1PL). Another line with no 卓報告 to link is only reported, so rows deleted by hand (no 卓報告
 // for them) are not made again.
 async function runsAddForSheets(token, sheetDb, urls, soloOf = {}) {
-  const want = new Set(urls.filter(Boolean));
   const data = await runsLoad(token, sheetDb);
-  const idx = runsIndex(data, soloOf);
-  const result = { added: [], unlinked: [] };
+  const { add, unlinked } = runsPlanAdd(data, runsIndex(data, soloOf), new Set(urls.filter(Boolean)));
+  for (const p of add) { await runsCreate(token, p); await notionSleep(NOTION_GAP_MS); }
+  return { added: add.map(runsLabel), unlinked };
+}
+// The 通過記録 page a line already has: the same HO, else one whose HO is empty or says less or more
+// ("HO2" / "HO2電脳"), so a line that gains its HO later does not make a second page.
+function runsRowOf(rows, p) {
+  const mine = rows.filter(r => r.chars[0] === p.sheet.id && notionScenarioKey(r.title) === notionScenarioKey(p.title));
+  return mine.find(r => notionScenarioKey(r.ho) === notionScenarioKey(p.ho)) || mine.find(r => notionSameHo("X" + r.ho, "X" + p.ho));
+}
+// The pages to make for the sheets in want (元シート URLs), and the lines with no 卓報告 to tie to.
+function runsPlanAdd(data, idx, want) {
+  const add = [], unlinked = [], seen = new Set();
   for (const r of idx.runs) {
     if (!want.has(r.sheet.url)) continue;
     const p = idx.plan(r);
-    if (p.exists || idx.existing.has(p.key) || p.crossSystem) continue;
-    if (!p.links.length && p.role !== "GMレス") { result.unlinked.push(runsLabel(p)); continue; }
-    idx.existing.add(p.key);
-    await runsCreate(token, p);
-    result.added.push(runsLabel(p));
-    await notionSleep(NOTION_GAP_MS);
+    if (seen.has(p.key) || runsRowOf(data.rows, p) || p.crossSystem) continue;
+    seen.add(p.key);
+    if (!p.links.length && p.role !== "GMレス") unlinked.push(runsLabel(p));
+    else add.push(p);
   }
-  return result;
+  return { add, unlinked };
 }
 
 // 取り直し: look again at the 通過記録 pages already made for these sheets (urls; null = every
@@ -227,16 +235,16 @@ async function runsAddForSheets(token, sheetDb, urls, soloOf = {}) {
 //   HO・システム・シリーズ  only when empty
 // Returns the changes ({ id, label, props, what }) without writing; runsApplyRefresh writes them.
 async function runsPlanRefresh(token, sheetDb, urls, soloOf = {}) {
-  const want = urls ? new Set(urls.filter(Boolean)) : null;
   const data = await runsLoad(token, sheetDb);
-  const idx = runsIndex(data, soloOf);
+  return runsRefreshChanges(data, runsIndex(data, soloOf), urls ? new Set(urls.filter(Boolean)) : null);
+}
+function runsRefreshChanges(data, idx, want) {
   const takuById = new Map(data.taku.map(t => [t.id, t]));
-  const rowOf = new Map(data.rows.map(r => [`${r.chars[0]}|${notionScenarioKey(r.title)}|${notionScenarioKey(r.ho)}`, r]));
   const out = [], seen = new Set();
   for (const r of idx.runs) {
     if (want && !want.has(r.sheet.url)) continue;
     const p = idx.plan(r);
-    const row = rowOf.get(p.key);
+    const row = runsRowOf(data.rows, p);
     if (!row || seen.has(row.id) || p.crossSystem) continue;
     seen.add(row.id);
     const props = {}, what = [];
@@ -272,6 +280,39 @@ async function runsApplyRefresh(token, changes, onEach) {
   return done;
 }
 
+// The extension's 取り直し button: everything the source sheets (records, see notionRecordFromItem)
+// have that Notion lacks. Nothing is written until runsApplyUpdate.
+//   sheets   the sheet book's シナリオ欄, with the scenarios added on the source sheet since
+//   add      通過記録 pages to make (those that tie to 卓報告); unlinked: lines that tie to none
+//   refresh  pages already there to bring up to date (as runsPlanRefresh)
+//   missing  records not in the sheet book yet
+async function runsPlanUpdate(token, sheetDb, records, soloOf = {}) {
+  const data = await runsLoad(token, sheetDb);
+  const sheets = [], missing = [];
+  for (const rec of records) {
+    const s = rec.url && data.sheets.find(x => x.url === rec.url);
+    if (!s) { missing.push(rec.name); continue; }
+    const lines = notionMergeScenarios(s.lines, notionScenarios(rec));
+    if (lines.join("\n") === s.lines.join("\n")) continue;
+    sheets.push({ id: s.id, label: `${s.name}（${s.system}）`, lines, what: lines.filter(l => !s.lines.includes(l)) });
+    s.lines = lines;   // the 通過記録 below is planned from the シナリオ欄 as it will be
+  }
+  const want = new Set(records.map(r => r.url).filter(Boolean));
+  const idx = runsIndex(data, soloOf);
+  return { sheets, missing, ...runsPlanAdd(data, idx, want), refresh: runsRefreshChanges(data, idx, want) };
+}
+async function runsApplyUpdate(token, plan, onEach = () => {}) {
+  const total = plan.sheets.length + plan.add.length + plan.refresh.length;
+  let done = 0;
+  for (const s of plan.sheets) {
+    await notionRequest(token, `/pages/${s.id}`, { properties: { "シナリオ": { rich_text: notionRich(s.lines.join("\n")) } } }, "PATCH");
+    await notionSleep(NOTION_GAP_MS);
+    onEach(++done, total);
+  }
+  for (const p of plan.add) { await runsCreate(token, p); await notionSleep(NOTION_GAP_MS); onEach(++done, total); }
+  await runsApplyRefresh(token, plan.refresh, () => onEach(++done, total));
+}
+
 if (typeof module !== "undefined") {
-  module.exports = { RUNS_DB, TAKU_DB, RUNS_SYSTEM, RUN_SYSTEMS, runsSystemsAgree, runsPlOf, runsSeriesOf, runsLoad, runsIndex, runsLabel, runsCreate, runsAddForSheets, runsPlanRefresh, runsApplyRefresh };
+  module.exports = { RUNS_DB, TAKU_DB, RUNS_SYSTEM, RUN_SYSTEMS, runsSystemsAgree, runsPlOf, runsSeriesOf, runsLoad, runsIndex, runsLabel, runsCreate, runsAddForSheets, runsPlanRefresh, runsApplyRefresh, runsPlanUpdate, runsApplyUpdate };
 }
