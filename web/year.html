@@ -449,13 +449,19 @@ const FLD = ["#D98577", "#E0A23C", "#A79BD0", "#86AE8C", "#7CA9CB"];   // same o
 /* Pointing at a character fans out the sessions they played that year around them: the 卓報告's cover, or the
    scenario's name where there is none. Only for a mouse (or the keyboard); a tap goes to the character. */
 let FAN = new Map();
+// Series whose episodes are scenarios of their own: a card for each episode, not one for the series.
+const BY_EPISODE = new Set(["帝都大混沌遊戯", "ヤドリギあやかし探偵社"]);
 function fanData(y, year){
   FAN = new Map();
-  const add = (p, l) => FAN.set(p.key, [...l].sort((a, b) => a.date.localeCompare(b.date)).map(r => {
+  const add = (p, l) => FAN.set(p.key, l.flatMap(r => {
+    if (!BY_EPISODE.has(r.name)) return [r];
+    const seen = new Set();
+    return p.sheets.flatMap(scenariosOf).filter(x => x.series === r.name && x.date.startsWith(year) && !seen.has(x.name) && seen.add(x.name)).map(x => ({name: x.name, date: x.date}));
+  }).sort((a, b) => a.date.localeCompare(b.date)).map(r => {
     // Only the scenario's own picture: another one played the same day must not stand in for it.
     const near = p.sheets.flatMap(c => Object.entries(c.covers || {}).map(([t, src]) => ({src, day: c.dates?.[t] === r.date, name: scenariosOf({tags: [t]})[0]?.name, series: c.series?.[t]})))
       .filter(x => x.name === r.name || x.series === r.name);
-    return {name: r.name, src: (near.find(x => x.day) || near[0])?.src || "", lost: lossesOf(p).some(x => titleOf(x) === r.name && x.date.startsWith(year))};
+    return {name: r.name, src: (near.find(x => x.day) || near[0])?.src || "", lost: lossesOf(p).some(x => (titleOf(x) === r.name || x.name === r.name) && x.date.startsWith(year))};
   }));
   for (const r of y.made) add(r.p, [r]);
   for (const [p, l] of y.cont) add(p, l);
