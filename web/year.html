@@ -311,7 +311,7 @@ function render(){
   </header>
   <div class="cap" id="cap" hidden></div>
   <main class="wrap">
-    <p class="lead">${year}年は<b>${made.length}人</b>を新しく作り、<b>${rank.length}人</b>と二度目以降のシナリオへ行きました。</p>
+    <p class="lead">${year}年は<b>${made.length}人</b>を新しく作り、<b>${rank.length}人</b>と継続でシナリオに行きました。</p>
     ${made.length ? `<h2>この年に作ったキャラクター</h2>
     <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b>${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li><a class="one${r.p.lost ? " lost" : ""}" href="${linkOf(r.p)}">${pic(r.p)}<span class="nm">${esc(r.p.name)}</span><span class="t">${esc(r.name)}</span></a></li>`).join("")}`).join("")}</ul>` : ""}
     ${rank.length ? `<h2>続けて遊んだキャラクター</h2>
