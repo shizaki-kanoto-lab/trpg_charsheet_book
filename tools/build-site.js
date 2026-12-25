@@ -331,7 +331,7 @@ async function mamonoChars(token) {
     }
     const hp = get("耐久値");
     out.push({
-      id: page.url, name, ruby: get("ふりがな") || "", system: "マモノスクランブル", sourceSite: "Notion", sourceUrl: "",
+      id: page.url, name, ruby: get("ふりがな") || "", system: "マモノスクランブル", sourceSite: get("元シート") ? "ゆとシート" : "Notion", sourceUrl: get("元シート") || "",
       image, summary: get("分類名") || "", ...playedFields(await takuPlayed(token, [...(get("卓報告") || []), ...body.ids])),
       resources: hp == null ? [] : [{ label: "耐久値", cur: hp, max: hp }],
       stats: ["強度", "身体", "異質", "社会"].filter(k => get(k) != null).map(k => ({ label: k, value: String(get(k)) })), skills: [],
