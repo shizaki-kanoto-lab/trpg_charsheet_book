@@ -72,6 +72,9 @@ a{color:inherit} img{display:block}
 .row{position:absolute;left:50%;display:flex;align-items:flex-end;justify-content:center;transform:translateX(-50%);width:max-content}
 .row.back{bottom:13%;height:60%;z-index:1}
 .row.front{bottom:3.5%;height:68%;z-index:2}
+.gone{position:absolute;top:84px;display:grid;grid-template-columns:repeat(2,auto);gap:10px}.gone.r{right:max(20px,2.4vw)}.gone.l{left:max(20px,2.4vw)}
+.gone a{position:relative;display:block;width:clamp(54px,5.4vw,76px);aspect-ratio:4/5;border-radius:50%;overflow:hidden;background:#EDE8DE;box-shadow:0 0 0 3px #FFFCF5,0 6px 14px rgb(0 0 0 / .26)}
+.gone img{position:absolute;left:50%;top:0;transform:translateX(-50%);width:110%;max-width:none;height:auto;filter:grayscale(1)}
 .fig{display:block;height:100%;flex:none;margin:0 var(--ov,-14px);position:relative;pointer-events:none}
 .fig img{height:100%;width:auto;pointer-events:auto;filter:drop-shadow(0 10px 9px rgb(0 0 0 / .28));transform-origin:50% 100%;transition:transform .45s cubic-bezier(.16,1,.3,1)}
 .row.back .fig img{filter:drop-shadow(0 10px 9px rgb(0 0 0 / .22)) brightness(.94)}
@@ -181,6 +184,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 @media (max-width:640px){
   .stage{height:clamp(480px,80svh,680px)}
   .stage h1{font-size:39vw;top:74px}
+  .gones{position:absolute;top:62px;left:16px;right:16px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.gone{display:contents}.gone a{width:28px;box-shadow:0 0 0 2px #FFFCF5}
   .years{gap:0;padding-right:70px}.years a{padding:9px 5px;font-size:.92rem}
   .row.front{height:52%}.row.back{height:47%;bottom:15%}
   .wall{grid-template-columns:repeat(3,1fr);gap:16px 8px}
@@ -336,6 +340,20 @@ const pic = p => `<span class="pic"><span class="ini" aria-hidden="true">${esc([
 const rankOf = y => [...y.cont].sort((a, b) => b[1].length - a[1].length || kana(a[0], b[0]));
 const facesOf = y => [...new Set([...rankOf(y).map(r => r[0]), ...y.made.map(r => r.p)])].filter(p => okImg(p.face.image) && !p.lost);
 
+/* Those lost in the year (the last scenario they played is in it), in that order. They are not among the people
+   standing: like someone missing on the day of a class photo, each has a round frame at the top. */
+const lostOf = year => S.people.filter(p => p.lost && okImg(p.face.image))
+  .map(p => ({p, last: p.sheets.flatMap(scenariosOf).map(x => x.date).filter(Boolean).sort().at(-1) || ""}))
+  .filter(x => x.last.startsWith(year)).sort((a, b) => a.last.localeCompare(b.last)).map(x => x.p);
+// Closer to the face the taller the picture is.
+const toFace = i => { i.style.width = `${Math.max(1.1, 1 / (i.naturalWidth / i.naturalHeight)) * 100}%`; };
+function lostHTML(year){
+  // Up to four on the right; more are shared between the two sides, read from the left like the names below.
+  const all = lostOf(year), cut = all.length > 4 ? Math.floor(all.length / 2) : 0, left = all.slice(0, cut), right = all.slice(cut);
+  const side = (l, c) => l.length ? `<div class="gone ${c}">${l.map(p => `<a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}" tabindex="-1" aria-hidden="true" title="${esc(p.name)}"><img src="${esc(p.face.image)}" alt="" fetchpriority="low" referrerpolicy="no-referrer" onload="toFace(this)" onerror="this.remove()"></a>`).join("")}</div>` : "";
+  return all.length ? `<div class="gones">${side(left, "l")}${side(right, "r")}</div>` : "";
+}
+
 /* The year's sessions (卓報告) as one square each, by system and in the order played: light as PL, dark as GM, an outline for 見学.
    Then the last session of the year on each side, with the characters who played it. */
 const TAKU_SYS = {CoC:"クトゥルフ神話TRPG", emoklore:"エモクロアTRPG", dx3rd:"ダブルクロス", gaiacare:"ガイアケアTRPG", "マダミス":"マーダーミステリー", "トーキョーNOVA":"トーキョーN◎VA", "他システム":"そのほか"};
@@ -405,6 +423,7 @@ function render(){
   <header class="stage">
     <nav class="years wrap" aria-label="年">${keys.map(k => `<a href="year${k}/"${k === year ? ` aria-current="page"` : ""}>${k}</a>`).join("")}</nav>
     <h1>${year}<small>年のシザキカノトのTRPGキャラクター</small></h1>
+    ${lostHTML(year)}
     <div class="row back" id="back"></div><div class="row front" id="front"></div>
   </header>
   <div class="cap" id="cap" hidden></div>
@@ -491,7 +510,7 @@ function boxed(i){
 const photoOf = p => readable(p.face.image) ? p.face.image : p.sheets.map(c => c.image).find(u => okImg(u) && readable(u)) || p.face.image;
 const shape = p => new Promise(ok => {
   const i = new Image(); i.referrerPolicy = "no-referrer"; if (readable(photoOf(p))) i.crossOrigin = "anonymous";
-  const t = setTimeout(() => ok(null), 4000);
+  const t = setTimeout(() => ok(null), 10000);
   i.onload = () => { clearTimeout(t); ok(readable(photoOf(p)) && boxed(i) ? null : {p, r: i.naturalWidth / i.naturalHeight}); };
   i.onerror = () => { clearTimeout(t); ok(null); };
   i.src = photoOf(p);
@@ -520,8 +539,9 @@ function lineup(list){
   const fig = (s, i) => `<a class="fig${s.p.lost ? " lost" : ""}" href="${linkOf(s.p)}" target="_blank" rel="noopener" data-fan="${esc(s.p.key)}" tabindex="-1" aria-hidden="true" title="${esc(s.p.name)}" style="--i:${i};--ov:${-ov}px"><img src="${esc(photoOf(s.p))}" alt="" referrerpolicy="no-referrer"${readable(photoOf(s.p)) ? ` crossorigin="anonymous"` : ""}></a>`;
   $("back").innerHTML = B.map(fig).join(""); $("front").innerHTML = F.map((s, i) => fig(s, i + 2)).join("");
   const names = l => l.map(s => `<a href="${linkOf(s.p)}" target="_blank" rel="noopener">${esc(s.p.name)}</a>`).join("、");
+  const gone = lostOf(shown);
   $("cap").hidden = false;
-  $("cap").innerHTML = `<dl class="wrap">${B.length ? `<dt>後列左から</dt><dd>${names(B)}</dd>` : ""}<dt>${B.length ? "前列左から" : "左から"}</dt><dd>${names(F)}</dd></dl>`;
+  $("cap").innerHTML = `<dl class="wrap">${B.length ? `<dt>後列左から</dt><dd>${names(B)}</dd>` : ""}<dt>${B.length ? "前列左から" : "左から"}</dt><dd>${names(F)}</dd>${gone.length ? `<dt>丸枠</dt><dd>${names(gone.map(p => ({p})))}<small>（この年にロスト）</small></dd>` : ""}</dl>`;
 }
 let lastW = innerWidth;
 addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; const l = $("front")?.parentNode.lineup; if (l) lineup(l); });
