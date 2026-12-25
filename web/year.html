@@ -371,7 +371,7 @@ function playsHTML(year){
     const l = y.last[k], who = k === "PL" ? cast(l) : [];
     // As PL the character stands there; the 卓報告's cover is for GM, and for a session whose character isn't known.
     const cover = okImg(l.image) && !who.some(p => okImg(p.face.image));
-    return `<li class="${k === "PL" ? "epl" : "egm"}">${who.map(p => `<a href="${linkOf(p)}" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}${cover ? `<img class="cover" src="${esc(l.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<div><span>${k}卓納め　${md(l.date)}${l.plan ? "（予定）" : ""}</span><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></li>`;
+    return `<li class="${k === "PL" ? "epl" : "egm"}">${who.map(p => `<a href="${linkOf(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}${cover ? `<img class="cover" src="${esc(l.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<div><span>${k}卓納め　${md(l.date)}${l.plan ? "（予定）" : ""}</span><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></li>`;
   }) : [];
   return `</div>
   <section class="plays" aria-labelledby="playsh"><div class="wrap">
@@ -408,9 +408,9 @@ function render(){
     <p class="lead">${year}年は<b>${made.length}人</b>を新しく作り、<b>${rank.length}人</b>が継続でシナリオに行きました。</p>
     ${playsHTML(year)}
     ${made.length ? `<h2>この年に作ったキャラクター</h2>
-    <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b>${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li><a class="one${r.p.lost ? " lost" : ""}" data-fan="${esc(r.p.key)}" href="${linkOf(r.p)}">${pic(r.p)}<span class="nm">${esc(r.p.name)}</span><span class="t">${esc(r.name)}</span></a></li>`).join("")}`).join("")}</ul>` : ""}
+    <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b>${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li><a class="one${r.p.lost ? " lost" : ""}" data-fan="${esc(r.p.key)}" href="${linkOf(r.p)}" target="_blank" rel="noopener">${pic(r.p)}<span class="nm">${esc(r.p.name)}</span><span class="t">${esc(r.name)}</span></a></li>`).join("")}`).join("")}</ul>` : ""}
     ${rank.length ? `<h2>続けて遊んだキャラクター</h2>
-    <ol class="cast">${rank.map(([p, l], i) => `<li class="${size(i)}${p.lost ? " lost" : ""}"><a href="${linkOf(p)}" data-fan="${esc(p.key)}" tabindex="-1" aria-hidden="true">${pic(p)}</a><div><h3 class="who"><a href="${linkOf(p)}" data-fan="${esc(p.key)}">${esc(p.name)}</a></h3><p class="times">この年に${l.length}回</p><ol class="log${l.length > 9 ? " long" : ""}">${l.map(r => `<li><span class="d">${md(r.date)}</span><span>${esc(r.name)}</span></li>`).join("")}</ol></div></li>`).join("")}</ol>` : ""}
+    <ol class="cast">${rank.map(([p, l], i) => `<li class="${size(i)}${p.lost ? " lost" : ""}"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}" tabindex="-1" aria-hidden="true">${pic(p)}</a><div><h3 class="who"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}">${esc(p.name)}</a></h3><p class="times">この年に${l.length}回</p><ol class="log${l.length > 9 ? " long" : ""}">${l.map(r => `<li><span class="d">${md(r.date)}</span><span>${esc(r.name)}</span></li>`).join("")}</ol></div></li>`).join("")}</ol>` : ""}
     ${keys.length > 1 ? `<h2>ほかの年</h2>` : ""}
   </div></main>
   <ul class="others">${keys.filter(k => k !== year).map(k => `<li><a href="year${k}/" style="--fld:${FLD[fldOf(k)]}"><b>${k}</b><span>${facesOf(years.get(k)).slice(0, 6).map(p => `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`).join("")}</span></a></li>`).join("")}</ul>
@@ -511,9 +511,9 @@ function lineup(list){
   const front = take(list, hf, w * .96), back = take(list.slice(front.length), hb, w * .86);
   const middle = l => l.reduce((o, s, i) => i % 2 ? [...o, s] : [s, ...o], []);   // the first in the middle, then right, left, …
   const F = middle(front), B = middle(back);
-  const fig = (s, i) => `<a class="fig${s.p.lost ? " lost" : ""}" href="${linkOf(s.p)}" data-fan="${esc(s.p.key)}" tabindex="-1" aria-hidden="true" title="${esc(s.p.name)}" style="--i:${i};--ov:${-ov}px"><img src="${esc(photoOf(s.p))}" alt="" referrerpolicy="no-referrer"${readable(photoOf(s.p)) ? ` crossorigin="anonymous"` : ""}></a>`;
+  const fig = (s, i) => `<a class="fig${s.p.lost ? " lost" : ""}" href="${linkOf(s.p)}" target="_blank" rel="noopener" data-fan="${esc(s.p.key)}" tabindex="-1" aria-hidden="true" title="${esc(s.p.name)}" style="--i:${i};--ov:${-ov}px"><img src="${esc(photoOf(s.p))}" alt="" referrerpolicy="no-referrer"${readable(photoOf(s.p)) ? ` crossorigin="anonymous"` : ""}></a>`;
   $("back").innerHTML = B.map(fig).join(""); $("front").innerHTML = F.map((s, i) => fig(s, i + 2)).join("");
-  const names = l => l.map(s => `<a href="${linkOf(s.p)}">${esc(s.p.name)}</a>`).join("、");
+  const names = l => l.map(s => `<a href="${linkOf(s.p)}" target="_blank" rel="noopener">${esc(s.p.name)}</a>`).join("、");
   $("cap").hidden = false;
   $("cap").innerHTML = `<dl class="wrap">${B.length ? `<dt>後列左から</dt><dd>${names(B)}</dd>` : ""}<dt>${B.length ? "前列左から" : "左から"}</dt><dd>${names(F)}</dd></dl>`;
 }
