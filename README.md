@@ -23,7 +23,7 @@
 
 公開リポジトリ: https://github.com/shizaki-kanoto-lab/trpg_charsheet_book （このリポジトリ g16qa/charsheet-book は非公開。mainを両方にpushする）
 
-ギャラリーを人に見せるときは `gallery.html?share`（年ごとの集計は `gallery.html?share#year`）を渡します。「日付の分からない通過」など自分用の注記が出ません。
+人に見せる用の年ごとのまとめは `year.html`（年を指定するなら `year.html#2025`）です。立ち絵の集合写真と、その年に作ったキャラ・続けて遊んだキャラを出します。人数は `gallery.html#year` と同じ数え方で、集計の関数はギャラリーからの写しなので、直すときは両方を直します。
 
 ## Notion のデータベース
 

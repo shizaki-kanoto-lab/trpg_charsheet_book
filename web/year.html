@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
+<title>シザキカノトの一年</title>
+<meta name="description" content="シザキカノトのTRPGキャラクターを、年ごとの集合写真で">
+<meta property="og:type" content="website">
+<meta property="og:title" content="シザキカノトの一年">
+<meta property="og:description" content="TRPGキャラクターを、年ごとの集合写真で">
+<meta property="og:url" content="https://shizaki-kanoto.is-a.dev/trpg_charsheet_book/year.html">
+<meta property="og:image" content="https://shizaki-kanoto.is-a.dev/trpg_charsheet_book/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700&family=Cormorant+Garamond:wght@500&display=swap">
+<script>
+/* Theme: "light" / "dark" chosen with the theme button, or follow the OS when nothing is saved.
+   Shared by the sheet book and the gallery (same localStorage key). Runs before paint. */
+(function(){ try { var t = localStorage.getItem("charsheet-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {} })();
+</script>
+<style>
+/* The year to show other people (year.html, year.html#2025): the characters as a group photo, those made
+   in the year month by month, and those played again. The numbers are the same as in gallery.html#year;
+   the functions marked "from gallery.html" are copies and must be changed together with it. */
+:root{
+  --bg:#F3EFE7; --paper:#FBF8F2; --ink:#1A1A22; --muted:#5E5B63; --line:#D9D2C5; --soft:#E9E3D7;
+  --accent:#8E2E3B; --accent-2:#2D3F63; --band:#16151C; --band-ink:#F6F1E7;
+  --f-mincho:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-sans:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  --f-latin:"Cormorant Garamond","Times New Roman",serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111117; --paper:#18181F; --ink:#ECE6DA; --muted:#A7A2AC; --line:#2D2C36; --soft:#202029;
+  --accent:#D9707E; --accent-2:#94A8D6; --band:#08080C; --band-ink:#F6F1E7; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111117; --paper:#18181F; --ink:#ECE6DA; --muted:#A7A2AC; --line:#2D2C36; --soft:#202029;
+  --accent:#D9707E; --accent-2:#94A8D6; --band:#08080C; --band-ink:#F6F1E7; color-scheme:dark}
+
+
+/* ---------- a year as a group photo ----------
+   Each year has a backdrop paper of its own (--fld), mid-light so that dark clothes stand out on it.
+   It is the same in light and dark: only the page around it changes. */
+body{--fld:#E0A23C;--fink:#1A1A22}
+body[data-y="0"]{--fld:#D98577} body[data-y="1"]{--fld:#E0A23C} body[data-y="2"]{--fld:#A79BD0}
+body[data-y="3"]{--fld:#86AE8C} body[data-y="4"]{--fld:#7CA9CB}
+*{box-sizing:border-box}
+html{scrollbar-color:var(--muted) var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-sans);font-size:15px;line-height:1.7;overflow-x:hidden}
+::selection{background:var(--fld);color:var(--fink)}
+a{color:inherit} img{display:block}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+
+.stage{position:relative;overflow:hidden;color:var(--fink);height:clamp(520px,88svh,900px);
+  /* wall, then the paper curving into the floor */
+  background:linear-gradient(to bottom,transparent 76%,rgb(0 0 0 / .13) 84%,rgb(255 255 255 / .12) 100%),radial-gradient(90% 70% at 50% 40%,rgb(255 255 255 / .3),transparent),var(--fld)}
+.stage :focus-visible{outline-color:var(--fink)}
+.years{position:relative;z-index:9;display:flex;flex-wrap:wrap;gap:2px 4px;padding-top:max(14px,env(safe-area-inset-top));padding-right:76px}
+.years a{font-family:var(--f-mincho);font-weight:700;text-decoration:none;padding:9px 11px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.years a[aria-current]{background:var(--fink);color:#fff}
+.years a:not([aria-current]):hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.stage h1{position:absolute;left:0;right:0;top:clamp(54px,8svh,84px);margin:0;text-align:center;font-family:var(--f-mincho);font-weight:800;
+  font-size:min(33vw,46svh,460px);line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.stage h1 small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.row{position:absolute;left:50%;display:flex;align-items:flex-end;justify-content:center;transform:translateX(-50%);width:max-content}
+.row.back{bottom:13%;height:60%;z-index:1}
+.row.front{bottom:3.5%;height:68%;z-index:2}
+.fig{display:block;height:100%;flex:none;margin:0 var(--ov,-14px);position:relative;pointer-events:none}
+.fig img{height:100%;width:auto;pointer-events:auto;filter:drop-shadow(0 10px 9px rgb(0 0 0 / .28));transform-origin:50% 100%;transition:transform .45s cubic-bezier(.16,1,.3,1)}
+.row.back .fig img{filter:drop-shadow(0 10px 9px rgb(0 0 0 / .22)) brightness(.94)}
+.fig.lost img{filter:grayscale(1) drop-shadow(0 10px 9px rgb(0 0 0 / .28))}
+@media (hover:hover){.fig:hover{z-index:5}.fig:hover img{transform:scale(1.035)}}
+@media (prefers-reduced-motion:no-preference){
+  .fig{animation:stand .9s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i)*70ms)}
+  @keyframes stand{from{opacity:0;transform:translateY(46px)}}
+}
+.cap{background:var(--fink);color:#F6F1E7;padding-top:16px;padding-bottom:18px}
+.cap dl{margin:0 auto;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-family:var(--f-mincho);line-height:1.9}
+.cap dt{font-weight:700;white-space:nowrap}.cap dd{margin:0}
+.cap a{text-decoration:none}.cap a:hover{text-decoration:underline;text-underline-offset:4px}
+.cap :focus-visible{outline-color:#F6F1E7}
+
+.lead{font-family:var(--f-mincho);font-weight:700;font-size:clamp(1.25rem,3vw,2rem);line-height:1.7;margin:clamp(44px,8vw,88px) 0 0;text-wrap:balance}
+.lead b{font-weight:800;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--fld) 62%,transparent) 0)}
+h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem);line-height:1.3;margin:clamp(64px,10vw,120px) 0 clamp(18px,2.6vw,30px);text-wrap:balance}
+
+.wall{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:22px 12px}
+.month{aspect-ratio:3/4;background:var(--fld);color:var(--fink);display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px 12px;font-family:var(--f-mincho);font-weight:800;align-self:start}
+.month b{font-size:clamp(3.4rem,8vw,5.4rem);line-height:1}.month b i{font-style:normal;font-size:.34em;margin-left:.1em}
+.month span{font-size:1rem}
+.pic{position:relative;display:block;overflow:hidden;background:linear-gradient(to bottom,rgb(255 255 255 / .28),transparent 70%),color-mix(in srgb,var(--fld) 58%,#d8d4cc)}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.pic .ini{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-mincho);font-weight:800;font-size:4rem;color:rgb(26 26 34 / .45)}
+.lost .pic img{filter:grayscale(1)}
+.lostb{position:absolute;left:0;top:10px;background:#96202f;color:#fff;font-size:.72rem;font-weight:700;letter-spacing:.06em;padding:2px 9px}
+.one{display:block;text-decoration:none}.one .pic{aspect-ratio:3/4}
+.one .nm,.who{font-family:var(--f-mincho);font-weight:700}
+.one .nm{display:block;font-size:1.02rem;line-height:1.4;margin-top:8px}
+.one .t{display:block;font-size:.8rem;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+@media (hover:hover){a:hover>.pic img{transform:scale(1.05)}.one:hover .nm,.who a:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}}
+
+.cast{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(26px,3.4vw,44px) clamp(18px,2.6vw,34px)}
+.cast>li{grid-column:span 2;display:grid;grid-template-columns:42% 1fr;gap:16px;align-items:start}
+.cast>li.b{grid-column:span 3;grid-template-columns:46% 1fr;gap:22px}
+.cast>li.a{grid-column:1/-1;grid-template-columns:minmax(0,5fr) 7fr;gap:clamp(20px,4vw,56px);align-items:center}
+.cast .pic{aspect-ratio:3/5}
+.cast .a .pic{aspect-ratio:4/5}
+.who{margin:0;font-size:1.08rem;line-height:1.4}.who a{text-decoration:none}
+.b .who{font-size:1.5rem}.a .who{font-size:clamp(1.8rem,4.6vw,3.4rem);font-weight:800;line-height:1.25}
+.times{font-family:var(--f-mincho);font-weight:700;margin:2px 0 10px;color:var(--muted)}
+.a .times{font-size:1.2rem;margin:6px 0 18px}
+.log{list-style:none;margin:0;padding:0;font-size:.82rem;line-height:1.5}
+.b .log{font-size:.88rem}.a .log{font-size:.95rem}
+.log li{display:grid;grid-template-columns:3.1em 1fr;gap:4px;padding:5px 0;border-top:1px solid var(--line);break-inside:avoid;overflow-wrap:anywhere}
+.log .d{color:var(--muted);font-variant-numeric:tabular-nums}
+.a .log.long{columns:2;column-gap:26px;font-size:.86rem}
+.rest{display:contents}
+
+.others{list-style:none;margin:0;padding:0}
+.others a{position:relative;display:flex;align-items:center;justify-content:space-between;height:clamp(110px,15vw,170px);background:var(--fld);color:var(--fink);text-decoration:none;overflow:hidden}
+.others b{font-family:var(--f-mincho);font-weight:800;font-size:clamp(3rem,10vw,7.4rem);line-height:1;letter-spacing:-.03em;padding-left:max(20px,calc((100vw - 1200px)/2))}
+.others span{display:flex;height:100%;padding-right:max(8px,calc((100vw - 1200px)/2))}
+.others img{height:100%;width:clamp(74px,11vw,132px);object-fit:cover;object-position:50% 4%;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+@media (hover:hover){.others a:hover img{transform:translateY(-4%) scale(1.06)}}
+.foot{margin-top:70px}
+.empty{text-align:center;color:var(--muted);padding:120px 20px}
+
+@media (max-width:980px){.cast>li{grid-column:span 3}}
+@media (max-width:640px){
+  .stage{height:clamp(480px,80svh,680px)}
+  .stage h1{font-size:39vw;top:74px}
+  .years{gap:0;padding-right:70px}.years a{padding:9px 5px;font-size:.92rem}
+  .row.front{height:52%}.row.back{height:47%;bottom:15%}
+  .wall{grid-template-columns:repeat(3,1fr);gap:16px 8px}
+  .month{padding:8px 9px}.month b{font-size:2.9rem}.month span{font-size:.82rem}
+  .one .nm{font-size:.88rem;margin-top:5px}.one .t{font-size:.7rem}
+  .cast>li,.cast>li.b,.cast>li.a{grid-column:1/-1;grid-template-columns:40% 1fr;gap:16px;align-items:start}
+  .cast>li.a{grid-template-columns:1fr}.a .log.long{columns:1}
+  .others img:nth-child(n+4){display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.foot{text-align:center;color:var(--muted);font-family:var(--f-latin);letter-spacing:.2em;font-size:.85rem;padding:20px 16px 40px}
+.foot .crowla{display:block;width:min(240px,64vw);height:auto;margin:0 auto 14px}
+.foot .crowla.d{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .foot .crowla.l{display:none}:root:not([data-theme="light"]) .foot .crowla.d{display:block}}
+:root[data-theme="dark"] .foot .crowla.l{display:none}
+:root[data-theme="dark"] .foot .crowla.d{display:block}
+
+.themesw{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));z-index:20;
+  width:42px;height:42px;box-shadow:0 6px 18px rgba(0,0,0,.14);border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--paper) 88%,transparent);
+  color:var(--ink);display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.themesw:hover{border-color:var(--accent);color:var(--accent)}
+.themesw:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.themesw svg{width:18px;height:18px;display:none}
+.themesw[data-mode="auto"] .i-auto,.themesw[data-mode="light"] .i-light,.themesw[data-mode="dark"] .i-dark{display:block}
+
+</style>
+</head>
+<body>
+<button class="themesw" type="button"><svg class="i-auto" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg><svg class="i-light" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/></svg><svg class="i-dark" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 12.6A6.5 6.5 0 0 1 7.4 4.5a6.5 6.5 0 1 0 8.1 8.1z"/></svg></button>
+<div id="root"><p class="empty">読み込み中…</p></div>
+<script>
+const $ = id => document.getElementById(id);
+/* ---------- from gallery.html ---------- */
+/* A picture that fails to load (a slow phone line, or the site being replaced while it loads) is tried
+   again twice before it is given up; the site's own copies (img/…) get a fresh URL to skip a cached error. */
+function imgRetry(img){
+  const n = Number(img.dataset.retry || 0) + 1;
+  if (n > 2){ img.remove(); return; }
+  img.dataset.retry = n;
+  const src = img.getAttribute("src").replace(/[?&]r=\d+$/, "");
+  setTimeout(() => { if (img.isConnected) img.src = /^img\//.test(src) ? `${src}?r=${n}` : src; }, 1500 * n);
+}
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const store = {get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} }};
+function hue(str){ let h=0; for (const c of String(str)) h=(h*31+c.codePointAt(0))%360; return h; }
+const tint = n => `hsl(${hue(n)} 30% 34%)`;
+const okImg = u => /^https?:\/\//.test(String(u||"")) || /^img\/[0-9a-f]+\.(png|jpg|gif|webp)$/.test(String(u||""));
+const isLost = c => (c.tags||[]).includes("ロスト");
+const NO_SCENARIOS = new Set(["ケダモノオペラ"]);
+/* System order: CoC 6th, CoC 7th, Emoklore, then the rest in 50音順. */
+const SYS_FIRST = ["クトゥルフ神話TRPG 6版", "クトゥルフ神話TRPG 7版", "エモクロアTRPG"];
+const sysRank = s => { const i = SYS_FIRST.indexOf(s); return i < 0 ? SYS_FIRST.length : i; };
+const bySystem = (a, b) => sysRank(a) - sysRank(b) || String(a||"").localeCompare(String(b||""), "ja");
+/* Same person as in the sheet book: NFKC, no spaces, no trailing （よみ）. */
+const personKey = c => String(c.name||"").normalize("NFKC").replace(/[(（][^()（）]*[)）]\s*$/,"").replace(/[\s　・]+/g,"").toLowerCase() || "#"+c.id;
+const shortName = n => String(n||"名無し").replace(/\s*[(（][^()（）]*[)）]\s*$/, "") || n;
+const rubyOf = c => c.ruby || ((String(c.name||"").match(/[(（]([^()（）]*)[)）]\s*$/)||[])[1]) || "";
+
+/* Scenario tags, same rules as the sheet book: an HO is written after the name or is a tag of its own. */
+const META_TAG = /^(?:[67]版|ロスト|.*コンバート|CoC転生|要確認)$/;
+const HO_AT = "HO(?=[0-9０-９:：\\-－α-ωΑ-Ω\\u3040-\\u30ff\\u3400-\\u9fff\\uff10-\\uff19]|$)";
+const ROLE_ONLY = new RegExp(`^(?:${HO_AT}|PC\\d|KPC$|NPC$|[KG]Pレス$|GMレス$)`);
+// KPC / NPC / KPレス・GMレス (技能成長シナリオ) only at the very end: 「…KPCを攻略なんて聞いてませんが！？」 is part of a scenario name.
+const ROLE_SUFFIX = new RegExp(`^(.+?)((?:${HO_AT}|PC\\d).*|KPC|NPC|[KG]Pレス|GMレス)$`);
+function scenariosOf(c){
+  const out = []; let pending = "";
+  for (const t of (c.tags||[]).filter(t => !META_TAG.test(t))){
+    if (ROLE_ONLY.test(t)){ const last = out[out.length-1]; if (last && !last.role) last.role = t; else pending = t; continue; }
+    const m = t.match(ROLE_SUFFIX);
+    const date = (c.dates || {})[t] || "";   // the 卓報告 date of this line (from 通過記録), when known
+    const pl = (c.pls || {})[t] || "";       // its PL人数 from 通過記録 ("不明" when empty; "" = no 通過記録 row)
+    const series = (c.series || {})[t] || "";   // 通過記録's シリーズ: an episode of a scenario told in episodes
+    out.push(m ? {name:m[1].trim(), role:m[2], date, pl, series} : {name:t, role:pending, date, pl, series});
+    pending = "";
+  }
+  return out;
+}
+/* The name a scenario goes by in the list: its series when it is an episode of one. */
+const titleOf = x => x.series || x.name || "";
+
+function buildPeople(){
+  const map = new Map();
+  for (const c of S.chars){
+    const k = personKey(c);
+    if (c.galleryHidden) continue;          // ギャラリー非表示 = 非表示 in Notion
+    if (!map.has(k)) map.set(k, {key:k, sheets:[]});
+    map.get(k).sheets.push(c);
+  }
+  // Only characters who have played a scenario; once they have, every sheet of theirs is shown.
+  // ケダモノオペラ has no scenario list, so its characters are always shown.
+  const people = [...map.values()].filter(p => p.sheets.some(c => scenariosOf(c).length || NO_SCENARIOS.has(c.system)));
+  for (const p of people){
+    p.sheets.sort((a,b) => (isLost(a)-isLost(b)) || (b.updatedAt||0)-(a.updatedAt||0));
+    // The face: the picture of the sheet with the most scenarios played (the newest when tied).
+    p.face = [...p.sheets].sort((a,b) => (isLost(a)-isLost(b)) || scenariosOf(b).length - scenariosOf(a).length || (b.updatedAt||0)-(a.updatedAt||0))
+      .find(c => okImg(c.image)) || p.sheets[0];
+    p.name = shortName(p.sheets[0].name);
+    p.ruby = p.sheets.map(rubyOf).find(Boolean) || "";
+    p.lost = p.sheets.every(isLost);
+    p.systems = [...new Set(p.sheets.map(c => c.system).filter(Boolean))].sort(bySystem);
+    // The profile's sheet tabs, in the list's system order.
+    p.tabs = [...p.sheets].sort((a,b) => bySystem(a.system, b.system));
+    // Scenarios across all of the person's sheets; one played under two systems counts once.
+    // すべて: the scenario played first in time, whatever the system (by its 卓報告 date). Without
+    // dates, the first scenario on the sheet listed first by system (CoC6th, CoC7th, emoklore, …).
+    const inOrder = [...p.sheets].sort((a,b) => bySystem(a.system, b.system)).flatMap(scenariosOf);
+    const dated = inOrder.filter(x => x.date).sort((a,b) => a.date.localeCompare(b.date));
+    // A series (通過記録's シリーズ) shows under its own name; its episodes still count one by one.
+    p.first = titleOf((dated[0] || inOrder[0]) || {});
+    p.played = new Set(p.sheets.flatMap(c => scenariosOf(c).map(x => x.name.normalize("NFKC").replace(/\s+/g, "")))).size;
+  }
+  // Most scenarios played first, whatever the system.
+  people.sort((a,b) => b.played - a.played || (a.ruby||a.name).localeCompare(b.ruby||b.name, "ja"));
+  S.people = people;
+}
+function yearStats(){
+  const years = new Map(), undated = [];
+  const at = date => { const y = date.slice(0, 4); if (!years.has(y)) years.set(y, {made: [], cont: new Map()}); return years.get(y); };
+  for (const p of S.people){
+    const by = new Map();
+    for (const c of p.tabs) for (const x of scenariosOf(c)){
+      const name = titleOf(x), k = name.normalize("NFKC").replace(/\s+/g, ""), r = by.get(k);
+      const solo = /^(?:[KG]P|GM)レス$/i.test(x.role || "");
+      if (!r){ by.set(k, {name, date: x.date, solo}); continue; }
+      if (x.date && (!r.date || x.date < r.date)) r.date = x.date;
+      r.solo = r.solo && solo;
+    }
+    for (const r of by.values()) if (!r.date && !r.solo) undated.push({p, name: r.name});
+    const dated = [...by.values()].filter(r => r.date).sort((a, b) => a.date.localeCompare(b.date));
+    dated.forEach((r, i) => {
+      const y = at(r.date);
+      if (!i) y.made.push({p, ...r});
+      y.cont.set(p, [...(y.cont.get(p) || []), {...r, first: !i, all: dated.length}]);
+    });
+  }
+  for (const y of years.values()) for (const [p, l] of y.cont) if (l.every(r => r.first)) y.cont.delete(p);
+  return {years, undated};
+}
+const FOOT = `<footer class="foot"><img class="crowla l" src="crowla-light.png" alt="隠れ家クロウラ CLAWLER THE HIDEOUT." width="761" height="158"><img class="crowla d" src="crowla-dark.png" alt="" width="761" height="158">© Shizaki Kanoto / 隠れ家クロウラ</footer>`;
+/* ---------- this page ---------- */
+
+const S = {chars:[], people:[]};
+const YEAR0 = 2022;
+const fldOf = y => ((Number(y) - YEAR0) % 5 + 5) % 5;
+const md = d => d.slice(5).split("-").map(Number).join("/");
+const linkOf = p => `gallery.html#/${encodeURIComponent(p.key)}`;
+const kana = (a, b) => (a.ruby || a.name).localeCompare(b.ruby || b.name, "ja");
+const pic = p => `<span class="pic"><span class="ini" aria-hidden="true">${esc([...p.name][0] || "？")}</span>${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.previousElementSibling?.remove()" onerror="imgRetry(this)">` : ""}${p.lost ? `<span class="lostb">ロスト</span>` : ""}</span>`;
+// The year's characters, the most played first; then those made in the year.
+const rankOf = y => [...y.cont].sort((a, b) => b[1].length - a[1].length || kana(a[0], b[0]));
+const facesOf = y => [...new Set([...rankOf(y).map(r => r[0]), ...y.made.map(r => r.p)])].filter(p => okImg(p.face.image) && !p.lost);
+
+function render(){
+  const {years} = yearStats();
+  const keys = [...years.keys()].sort().reverse();
+  const want = (location.hash.match(/^#(\d{4})$/) || [])[1];
+  const year = years.has(want) ? want : keys[0];
+  if (!year){ $("root").innerHTML = `<p class="empty">まだ記録がありません。</p>`; return; }
+  const y = years.get(year), rank = rankOf(y);
+  const made = [...y.made].sort((a, b) => a.date.localeCompare(b.date) || kana(a.p, b.p));
+  const months = Map.groupBy ? Map.groupBy(made, r => r.date.slice(5, 7)) : made.reduce((m, r) => m.set(r.date.slice(5, 7), [...(m.get(r.date.slice(5, 7)) || []), r]), new Map());
+  // One big entry for the most played, two medium ones, then the rest; only as far as they stand out.
+  const size = i => rank[i][1].length < 3 ? "" : i === 0 ? "a" : i < 3 && rank.length > 2 && rank[2][1].length > 2 ? "b" : "";
+  document.body.dataset.y = fldOf(year);
+  document.title = `シザキカノトの${year}年`;
+  $("root").innerHTML = `
+  <header class="stage">
+    <nav class="years wrap" aria-label="年">${keys.map(k => `<a href="#${k}"${k === year ? ` aria-current="page"` : ""}>${k}</a>`).join("")}</nav>
+    <h1>${year}<small>年のシザキカノトのTRPGキャラクター</small></h1>
+    <div class="row back" id="back"></div><div class="row front" id="front"></div>
+  </header>
+  <div class="cap" id="cap" hidden></div>
+  <main class="wrap">
+    <p class="lead">${year}年は<b>${made.length}人</b>を新しく作り、<b>${rank.length}人</b>と二度目以降のシナリオへ行きました。</p>
+    ${made.length ? `<h2>この年に作ったキャラクター</h2>
+    <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b>${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li><a class="one${r.p.lost ? " lost" : ""}" href="${linkOf(r.p)}">${pic(r.p)}<span class="nm">${esc(r.p.name)}</span><span class="t">${esc(r.name)}</span></a></li>`).join("")}`).join("")}</ul>` : ""}
+    ${rank.length ? `<h2>続けて遊んだキャラクター</h2>
+    <ol class="cast">${rank.map(([p, l], i) => `<li class="${size(i)}${p.lost ? " lost" : ""}"><a href="${linkOf(p)}" tabindex="-1" aria-hidden="true">${pic(p)}</a><div><h3 class="who"><a href="${linkOf(p)}">${esc(p.name)}</a></h3><p class="times">この年に${l.length}回</p><ol class="log${l.length > 9 ? " long" : ""}">${l.map(r => `<li><span class="d">${md(r.date)}</span><span>${esc(r.name)}</span></li>`).join("")}</ol></div></li>`).join("")}</ol>` : ""}
+    ${keys.length > 1 ? `<h2>ほかの年</h2>` : ""}
+  </main>
+  <ul class="others">${keys.filter(k => k !== year).map(k => `<li><a href="#${k}" style="--fld:${FLD[fldOf(k)]}"><b>${k}</b><span>${facesOf(years.get(k)).slice(0, 6).map(p => `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`).join("")}</span></a></li>`).join("")}</ul>
+  ${FOOT}`;
+  photo(year, facesOf(y));
+}
+const FLD = ["#D98577", "#E0A23C", "#A79BD0", "#86AE8C", "#7CA9CB"];   // same order as body[data-y]
+
+/* The group photo: full-length pictures only (much taller than wide), the most played in the middle of the
+   front row. Shapes are only known once the pictures have loaded, so they are looked at first. */
+const shape = p => new Promise(ok => {
+  const i = new Image(); i.referrerPolicy = "no-referrer";
+  const t = setTimeout(() => ok(null), 4000);
+  i.onload = () => { clearTimeout(t); ok({p, r: i.naturalWidth / i.naturalHeight}); };
+  i.onerror = () => { clearTimeout(t); ok(null); };
+  i.src = p.face.image;
+});
+let shown = "";
+async function photo(year, faces){
+  shown = year;
+  const isTall = s => s.r > .25 && s.r < .56;
+  let seen = (await Promise.all(faces.slice(0, 18).map(shape))).filter(Boolean);
+  if (shown === year && seen.filter(isTall).length < 12) seen = seen.concat((await Promise.all(faces.slice(18, 34).map(shape))).filter(Boolean));
+  if (shown !== year || !$("front")) return;
+  const tall = seen.filter(isTall);
+  lineup(tall.length > 2 ? tall : seen);
+  $("front").parentNode.lineup = tall.length > 2 ? tall : seen;
+}
+function lineup(list){
+  const st = $("front").parentNode, w = st.clientWidth, h = st.clientHeight, phone = w <= 640;
+  const hf = h * (phone ? .52 : .68), hb = h * (phone ? .47 : .6), ov = phone ? 16 : 14;
+  // Take as many as the width holds, the front row first.
+  const take = (from, height, room) => { let x = 0; const out = []; for (const s of from){ const d = s.r * height - ov * 2; if (out.length && x + d > room) break; x += d; out.push(s); } return out; };
+  const front = take(list, hf, w * .96), back = take(list.slice(front.length), hb, w * .86);
+  const middle = l => l.reduce((o, s, i) => i % 2 ? [...o, s] : [s, ...o], []);   // the first in the middle, then right, left, …
+  const F = middle(front), B = middle(back);
+  const fig = (s, i) => `<a class="fig${s.p.lost ? " lost" : ""}" href="${linkOf(s.p)}" tabindex="-1" aria-hidden="true" title="${esc(s.p.name)}" style="--i:${i};--ov:${-ov}px"><img src="${esc(s.p.face.image)}" alt="" referrerpolicy="no-referrer"></a>`;
+  $("back").innerHTML = B.map(fig).join(""); $("front").innerHTML = F.map((s, i) => fig(s, i + 2)).join("");
+  const names = l => l.map(s => `<a href="${linkOf(s.p)}">${esc(s.p.name)}</a>`).join("、");
+  $("cap").hidden = false;
+  $("cap").innerHTML = `<dl class="wrap">${B.length ? `<dt>後列左から</dt><dd>${names(B)}</dd>` : ""}<dt>${B.length ? "前列左から" : "左から"}</dt><dd>${names(F)}</dd></dl>`;
+}
+let lastW = innerWidth;
+addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; const l = $("front")?.parentNode.lineup; if (l) lineup(l); });
+addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
+fetch("data.json", {cache: "no-cache"}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(d => { S.chars = d.chars || []; buildPeople(); render(); })
+  .catch(() => { $("root").innerHTML = `<p class="empty">キャラクターを読み込めませんでした。時間をおいて開き直してください。</p>`; });
+</script>
+<script>
+// Theme button: OS設定 → ライト → ダーク → OS設定 …
+(function(){
+  const KEY = "charsheet-theme", LABEL = { auto: "OSの設定に合わせる", light: "ライトモード", dark: "ダークモード" }, NEXT = { auto: "light", light: "dark", dark: "auto" };
+  const read = () => { try { const t = localStorage.getItem(KEY); return t === "light" || t === "dark" ? t : "auto"; } catch { return "auto"; } };
+  const apply = mode => {
+    if (mode === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = mode;
+    for (const b of document.querySelectorAll(".themesw")) {
+      b.dataset.mode = mode;
+      const t = `表示：${LABEL[mode]}（押すと${LABEL[NEXT[mode]]}）`;
+      b.title = t; b.setAttribute("aria-label", t);
+    }
+  };
+  document.addEventListener("click", e => {
+    const b = e.target.closest(".themesw"); if (!b) return;
+    const mode = NEXT[read()];
+    try { mode === "auto" ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, mode); } catch {}
+    apply(mode);
+  });
+  addEventListener("storage", e => { if (e.key === KEY) apply(read()); });
+  apply(read());
+})();
+</script>
+</body>
+</html>
