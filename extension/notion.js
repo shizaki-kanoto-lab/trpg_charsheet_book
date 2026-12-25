@@ -86,9 +86,12 @@ function notionSameScenario(a, b) {
   const x = notionScenarioKey(notionSplitHo(a)[0]), y = notionScenarioKey(notionSplitHo(b)[0]);
   return !!x && x === y;
 }
-// Two HOs agree when either is missing or one starts with the other ("HO1" and "HO1生還").
+// Two HOs agree when either is missing, when their numbers are the same ("HO4風呂を壊した張本人だ" and
+// "HO4あなたは風呂を壊した張本人だ"), or, without numbers, when one starts with the other.
 function notionSameHo(a, b) {
   const x = notionScenarioKey(notionSplitHo(a)[1]), y = notionScenarioKey(notionSplitHo(b)[1]);
+  const n = x.match(/ho(\d+)/), m = y.match(/ho(\d+)/);
+  if (n && m) return n[1] === m[1];
   return !x || !y || x.startsWith(y) || y.startsWith(x);
 }
 // Joins lone "HO…" lines to the line before ("VOID" + "HO4" -> "VOIDHO4"); a lone HO equal to
@@ -231,6 +234,14 @@ function notionUpdateScenarios(have, record, others) {
     return false;
   });
   return { lines: notionMergeScenarios(have, keep), copied };
+}
+
+// A シナリオ欄 line the いあきゃら sheet itself does not have, while another sheet of the same character
+// does: left from when tags copied from the 6版 sheet counted as scenarios (須蛇宮 夏子's 7版 sheet).
+function notionLeftoverLine(line, record, others) {
+  if (!record || record.site !== "いあきゃら" || notionScenarios(record).some(t => notionSameScenario(t, line))) return false;
+  const key = notionPersonKey(record.name);
+  return !!key && others.some(o => o.url !== record.url && notionPersonKey(o.name) === key && o.lines.some(l => notionSameScenario(l, line)));
 }
 
 // 名前 and ふりがな as the sheet book keeps them. A reading written after the name moves to ふりがな:
@@ -382,5 +393,5 @@ async function notionAddNew(token, db, records, onProgress = () => {}) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { notionNameRuby, NOTION_DEFAULT_DB, NOTION_GAP_MS, NOTION_META_TAG, notionCleanTag, notionRequest, notionSleep, notionDbId, notionExistingUrls, notionMergeScenarios, notionUpdateScenarios, notionScenarios, notionScenarioWithHo, notionSoloSplit, notionScenarioKey, notionSplitHo, notionSameScenario, notionSameHo, notionRich, notionRecordFromItem, notionRecordFromDoc, notionProperties, notionBlocks, notionAddNew };
+  module.exports = { notionNameRuby, NOTION_DEFAULT_DB, NOTION_GAP_MS, NOTION_META_TAG, notionCleanTag, notionRequest, notionSleep, notionDbId, notionExistingUrls, notionMergeScenarios, notionUpdateScenarios, notionLeftoverLine, notionScenarios, notionScenarioWithHo, notionSoloSplit, notionScenarioKey, notionSplitHo, notionSameScenario, notionSameHo, notionRich, notionRecordFromItem, notionRecordFromDoc, notionProperties, notionBlocks, notionAddNew };
 }

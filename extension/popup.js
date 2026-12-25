@@ -93,7 +93,7 @@ async function send(list) {
 async function sendRuns(list, before) {
   setMsg(before + "\n通過記録を確かめています…");
   try {
-    const r = await runsAddForSheets(notion.token, notion.db, list.map(i => i.url), Object.fromEntries(list.map(i => [i.url, i.solo || []])));
+    const r = await runsAddForSheets(notion.token, notion.db, list.map(notionRecordFromItem), Object.fromEntries(list.map(i => [i.url, i.solo || []])));
     const lines = [before, r.added.length ? `通過記録に${r.added.length}件追加しました:\n` + r.added.join("\n") : "通過記録は変わりません",
       r.unlinked.length ? `卓報告とつなげられないので通過記録に入れなかったもの ${r.unlinked.length}件:\n` + r.unlinked.join("\n") : ""];
     setMsg(lines.filter(Boolean).join("\n"));
@@ -135,6 +135,7 @@ async function rerun(list, btn) {
       const n = plan.sheets.length + plan.add.length + plan.refresh.length;
       const part = (title, lines) => lines.length ? `${title}\n` + lines.join("\n") : "";
       const notes = [part(`卓報告とつなげられないので通過記録に入れないもの ${plan.unlinked.length}件:`, plan.unlinked),
+        part(`元のシートになく、同じ名前の別のシートにあるので通過記録に入れないもの ${plan.leftover.length}件（シート帳のシナリオ欄から消してかまいません）:`, plan.leftover),
         part(`別のシートで通過済みで、このシートには入れないタグ ${plan.copied.length}件:`, plan.copied),
         plan.missing.length ? `シート帳にまだない${plan.missing.length}人は「シート帳に送る」で追加してください。` : ""];
       if (!n) { setMsg([plan.missing.length === list.length ? "" : "Notionは最新です（直すところはありません）", ...notes].filter(Boolean).join("\n")); return; }

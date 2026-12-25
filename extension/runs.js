@@ -6,7 +6,7 @@
 if (typeof module !== "undefined" && typeof notionRequest === "undefined") {
   // Node: bring notion.js's helpers into this file's scope.
   // eslint-disable-next-line no-global-assign
-  ({ NOTION_GAP_MS, notionRequest, notionSleep, notionSplitHo, notionScenarioKey, notionSameScenario, notionSameHo, notionUpdateScenarios, notionRich } = require("./notion.js"));
+  ({ NOTION_GAP_MS, notionRequest, notionSleep, notionSplitHo, notionScenarioKey, notionSameScenario, notionSameHo, notionUpdateScenarios, notionLeftoverLine, notionRich } = require("./notion.js"));
 }
 
 const RUNS_DB = "ad4ce7ad957d4f28ab6a94f427beec56";
@@ -164,14 +164,19 @@ function runsIndex({ sheets, taku, rows }, soloOf = {}) {
     const episode = series && all.length && !notionSameScenario(all[0].name, r.base);
     const title = all.length && r.role !== "GMレス" && !episode && !RUNS_KEEP_NAME.has(notionScenarioKey(r.base)) ? all[0].name : r.base;
     const key = `${r.sheet.id}|${notionScenarioKey(title)}|${notionScenarioKey(r.ho)}`;
-    const mine = all.filter(t => !RUNS_ROLE_OF[r.role] || RUNS_ROLE_OF[r.role].includes(t.role));
-    const alone = playersOf.get(r.role + "|" + notionScenarioKey(r.base)).size === 1;
+    let mine = all.filter(t => !RUNS_ROLE_OF[r.role] || RUNS_ROLE_OF[r.role].includes(t.role));
+    let alone = playersOf.get(r.role + "|" + notionScenarioKey(r.base)).size === 1;
+    // A line that does not say KPC, when the only session of the scenario is one the user ran: their
+    // character was the KPC (蓮 比翼 in 探索者はカニと肉を頬張る). Not when anyone else has the scenario.
+    const ran = r.role === "PL" && !r.ho && !mine.length && all.length === 1 && RUNS_ROLE_OF.KPC.includes(all[0].role)
+      && alone && !playersOf.has("KPC|" + notionScenarioKey(r.base));
+    if (ran) mine = all;
     const links = alone ? mine : [];
     const system = links[0]?.system || all[0]?.system || RUNS_SYSTEM[r.sheet.system] || "";
     // A line whose 卓報告 is in another system (an エモクロア session copied onto the CoC original)
     // makes no page: the run belongs on the sheet of the system it was played in.
     const crossSystem = all.length > 0 && !runsSystemsAgree(RUNS_SYSTEM[r.sheet.system], system);
-    return { ...r, all, title, key, mine, links, system, crossSystem, series: runsSeriesOf(title), exists: existing.has(key) };
+    return { ...r, ...(ran ? { role: "KPC", guessedRole: true } : {}), all, title, key, mine, links, system, crossSystem, series: runsSeriesOf(title), exists: existing.has(key) };
   };
   return { runs, takuOf, basesOf, takuOfName: title => basesOf.get(notionScenarioKey(title)) || [], plan, existing };
 }
@@ -199,9 +204,9 @@ async function runsCreate(token, p) {
 // (by 元シート URL) that tie to 卓報告, and those the source sheet marks as played without a KP (立場
 // GMレス, 1PL). Another line with no 卓報告 to link is only reported, so rows deleted by hand (no 卓報告
 // for them) are not made again.
-async function runsAddForSheets(token, sheetDb, urls, soloOf = {}) {
+async function runsAddForSheets(token, sheetDb, records, soloOf = {}) {
   const data = await runsLoad(token, sheetDb);
-  const { add, unlinked } = runsPlanAdd(data, runsIndex(data, soloOf), new Set(urls.filter(Boolean)));
+  const { add, unlinked } = runsPlanAdd(data, runsIndex(data, soloOf), records);
   for (const p of add) { await runsCreate(token, p); await notionSleep(NOTION_GAP_MS); }
   return { added: add.map(runsLabel), unlinked };
 }
@@ -211,18 +216,21 @@ function runsRowOf(rows, p) {
   const mine = rows.filter(r => r.chars[0] === p.sheet.id && notionScenarioKey(r.title) === notionScenarioKey(p.title));
   return mine.find(r => notionScenarioKey(r.ho) === notionScenarioKey(p.ho)) || mine.find(r => notionSameHo("X" + r.ho, "X" + p.ho));
 }
-// The pages to make for the sheets in want (元シート URLs), and the lines with no 卓報告 to tie to.
-function runsPlanAdd(data, idx, want) {
-  const add = [], unlinked = [], seen = new Set();
+// The pages to make for the sheets of these records, the lines with no 卓報告 to tie to, and the lines
+// left over from the character's other sheet (see notionLeftoverLine), which make no page.
+function runsPlanAdd(data, idx, records) {
+  const add = [], unlinked = [], leftover = [], seen = new Set();
+  const byUrl = new Map(records.filter(r => r.url).map(r => [r.url, r]));
   for (const r of idx.runs) {
-    if (!want.has(r.sheet.url)) continue;
+    if (!byUrl.has(r.sheet.url)) continue;
     const p = idx.plan(r);
     if (seen.has(p.key) || runsRowOf(data.rows, p) || p.crossSystem) continue;
     seen.add(p.key);
+    if (notionLeftoverLine(r.line, byUrl.get(r.sheet.url), data.sheets)) { leftover.push(runsLabel(p)); continue; }
     if (!p.links.length && p.role !== "GMレス") unlinked.push(runsLabel(p));
     else add.push(p);
   }
-  return { add, unlinked };
+  return { add, unlinked, leftover };
 }
 
 // 取り直し: look again at the 通過記録 pages already made for these sheets (urls; null = every
@@ -256,7 +264,7 @@ function runsRefreshChanges(data, idx, want) {
       what.push(`卓報告: （空） → ${links.map(name).join("・")}`);
       taku = links;
     }
-    if (p.role !== "PL" && p.role !== row.role) {
+    if (p.role !== "PL" && !p.guessedRole && p.role !== row.role) {
       props["立場"] = { select: { name: p.role } };
       what.push(`立場: ${row.role || "（空）"} → ${p.role}`);
     }
@@ -286,6 +294,7 @@ async function runsApplyRefresh(token, changes, onEach) {
 //   add      通過記録 pages to make (those that tie to 卓報告); unlinked: lines that tie to none
 //   refresh  pages already there to bring up to date (as runsPlanRefresh)
 //   missing  records not in the sheet book yet
+//   leftover シナリオ欄 lines the source sheet does not have, left from the character's other sheet
 //   copied   scenario tags left out as copied from the character's other sheet (see notionUpdateScenarios)
 async function runsPlanUpdate(token, sheetDb, records, soloOf = {}) {
   const data = await runsLoad(token, sheetDb);
@@ -301,7 +310,7 @@ async function runsPlanUpdate(token, sheetDb, records, soloOf = {}) {
   }
   const want = new Set(records.map(r => r.url).filter(Boolean));
   const idx = runsIndex(data, soloOf);
-  return { sheets, missing, copied, ...runsPlanAdd(data, idx, want), refresh: runsRefreshChanges(data, idx, want) };
+  return { sheets, missing, copied, ...runsPlanAdd(data, idx, records), refresh: runsRefreshChanges(data, idx, want) };
 }
 async function runsApplyUpdate(token, plan, onEach = () => {}) {
   const total = plan.sheets.length + plan.add.length + plan.refresh.length;
