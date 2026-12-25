@@ -432,8 +432,10 @@ let FAN = new Map();
 function fanData(y, year){
   FAN = new Map();
   const add = (p, l) => FAN.set(p.key, [...l].sort((a, b) => a.date.localeCompare(b.date)).map(r => {
-    const near = p.sheets.flatMap(c => Object.entries(c.covers || {}).map(([t, src]) => ({src, same: t.startsWith(r.name), day: c.dates?.[t] === r.date})));
-    return {name: r.name, src: (near.find(x => x.same && x.day) || near.find(x => x.same) || near.find(x => x.day))?.src || ""};
+    // Only the scenario's own picture: another one played the same day must not stand in for it.
+    const near = p.sheets.flatMap(c => Object.entries(c.covers || {}).map(([t, src]) => ({src, day: c.dates?.[t] === r.date, name: scenariosOf({tags: [t]})[0]?.name, series: c.series?.[t]})))
+      .filter(x => x.name === r.name || x.series === r.name);
+    return {name: r.name, src: (near.find(x => x.day) || near[0])?.src || ""};
   }));
   for (const r of y.made) add(r.p, [r]);
   for (const [p, l] of y.cont) add(p, l);

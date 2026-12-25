@@ -475,7 +475,9 @@ function linesDated(page, runs) {
   const dates = {}, pls = {}, series = {}, covers = {};
   for (const line of String(prop(page.properties["シナリオ"]) || "").split("\n").map(s => s.trim()).filter(Boolean)) {
     const base = notionSplitHo(line.replace(/\s*(?:KPC|NPC|[KG]Pレス|GMレス)$/i, ""))[0].trim(), k = notionScenarioKey(base);
-    const rows = runs.filter(r => { const t = notionScenarioKey(r.title); return notionSameScenario(r.title, base) || t.length >= 4 && k.length >= 4 && (k.includes(t) || t.includes(k)); });
+    // A name that only contains the other (TRASH / TRASH2) counts when no row has the very name.
+    const exact = runs.filter(r => notionSameScenario(r.title, base));
+    const rows = exact.length ? exact : runs.filter(r => { const t = notionScenarioKey(r.title); return t.length >= 4 && k.length >= 4 && (k.includes(t) || t.includes(k)); });
     const hit = rows.map(r => r.date).filter(Boolean).sort()[0];
     if (hit) dates[line] = hit;
     // A line with a 通過記録 row always gets an entry ("不明" when its PL人数 is empty): the sheet book's
@@ -557,4 +559,4 @@ const yearPageFor = (html, y) => html.replaceAll("シザキカノトの一年", 
 
 const sharedPicture = (html, y) => html.replace("trpg_charsheet_book/og.jpg\"", `trpg_charsheet_book/og/year${y}.jpg"`);
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-else module.exports = { sharedPicture, addDays, takuYears, planDays, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
+else module.exports = { linesDated, sharedPicture, addDays, takuYears, planDays, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
