@@ -875,7 +875,7 @@ function renderHo(){
 const YR_S = {tab: "new", noteOpen: false};
 document.addEventListener("toggle", e => { if (e.target.matches?.("[data-yrnote]")) YR_S.noteOpen = e.target.open; }, true);
 // Series counted by the episode in the yearly numbers, each a scenario of its own; the other series count once.
-const COUNT_EPISODES = new Set(["奇々怪々同好会"]);
+const COUNT_EPISODES = new Set(["奇々怪々同好会", "帝都大混沌遊戯"]);
 function yearStats(){
   const years = new Map(), undated = [];
   const at = date => { const y = date.slice(0, 4); if (!years.has(y)) years.set(y, {made: [], cont: new Map()}); return years.get(y); };
@@ -926,7 +926,7 @@ function takuHTML(year){
       ${unset.length ? `<p class="sub">卓報告の「PL/GM」が空なので数えていない卓：${unset.map(esc).join("、")}</p>` : ""}</div>` : "";
 }
 // Series whose episodes are scenarios of their own: a date for each episode, not one for the series.
-const BY_EPISODE = new Set(["帝都大混沌遊戯", "ヤドリギあやかし探偵社"]);
+const BY_EPISODE = new Set(["ヤドリギあやかし探偵社"]);
 // The episodes of such a series that `p` played in `year`, by date: [{name, ep: its name without the series', date}].
 function episodesOf(p, series, year){
   if (!BY_EPISODE.has(series)) return [];
@@ -965,7 +965,7 @@ function renderYear(){
           <li>継続の回数は、その年に遊んだシナリオの数です。最初の1本がその年なら、それも入れます。</li>
           <li>システムが違っても、同じキャラなら続けて数えます。</li>
           <li>同じキャラが同じシナリオを複数のシートに持っているときは1回で数えます。</li>
-          <li>キャンペーンで話数ごとに分かれたシナリオは、1話目の日付で1回と数えます。奇々怪々同好会だけは、1話を1回と数えます。</li>
+          <li>キャンペーンで話数ごとに分かれたシナリオは、1話目の日付で1回と数えます。奇々怪々同好会と帝都大混沌遊戯は、1話を1回と数えます。</li>
           <li>KPレス・GMレスで日付のないシナリオは数えません。</li>
           ${undated.length ? `<li>日付の分からない通過 ${undated.length}件は入れていません：${[...new Set(undated.map(u => u.p))].map(p => { const n = undated.filter(u => u.p === p).length; return esc(p.name) + (n > 1 ? `（${n}件）` : ""); }).join("、")}</li>` : ""}
         </ul>

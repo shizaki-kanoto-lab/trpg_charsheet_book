@@ -305,7 +305,7 @@ function buildPeople(){
   S.people = people;
 }
 // Series counted by the episode in the yearly numbers, each a scenario of its own; the other series count once.
-const COUNT_EPISODES = new Set(["奇々怪々同好会"]);
+const COUNT_EPISODES = new Set(["奇々怪々同好会", "帝都大混沌遊戯"]);
 function yearStats(){
   const years = new Map(), undated = [];
   const at = date => { const y = date.slice(0, 4); if (!years.has(y)) years.set(y, {made: [], cont: new Map()}); return years.get(y); };
@@ -442,20 +442,22 @@ function render(){
       : `<li><span class="d">${md(r.date)}</span><span>${esc(r.name)}</span></li>`; }).join("")}</ol></div></li>`).join("")}</ol>` : ""}
     ${keys.length > 1 ? `<h2>ほかの年</h2>` : ""}
   </div></main>
-  <ul class="others">${keys.filter(k => k !== year).map(k => `<li><a href="year${k}/" style="--fld:${FLD[fldOf(k)]}"><b>${k}</b><span>${facesOf(years.get(k), k).slice(0, 6).map(p => `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`).join("")}</span></a></li>`).join("")}</ul>
+  <ul class="others">${keys.filter(k => k !== year).map(k => `<li><a href="year${k}/" style="--fld:${FLD[fldOf(k)]}"><b>${k}</b><span>${facesOf(years.get(k), k).slice(0, 6).map(p => `<img src="${esc(CLEAR[p.key] || p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`).join("")}</span></a></li>`).join("")}</ul>
   <p class="home"><a href="gallery.html">← キャラクター一覧へ</a></p>
   ${FOOT}`;
   fanData(y, year);
   if (!bare) photo(year, facesOf(y, year));
   reveal();
 }
+// In the list of other years these use another of their pictures: the usual one has a white background.
+const CLEAR = {"朝生零慈": "https://image.iaproject.app/16844095313489310.png"};
 const FLD = ["#D98577", "#E0A23C", "#A79BD0", "#86AE8C", "#7CA9CB"];   // same order as body[data-y]
 
 /* Pointing at a character fans out the sessions they played that year around them: the 卓報告's cover, or the
    scenario's name where there is none. Only for a mouse (or the keyboard); a tap goes to the character. */
 let FAN = new Map();
 // Series whose episodes are scenarios of their own: a card and a date for each episode, not one for the series.
-const BY_EPISODE = new Set(["帝都大混沌遊戯", "ヤドリギあやかし探偵社"]);
+const BY_EPISODE = new Set(["ヤドリギあやかし探偵社"]);
 // The episodes of such a series that `p` played in `year`, by date: [{name, ep: its name without the series', date}].
 function episodesOf(p, series, year){
   if (!BY_EPISODE.has(series)) return [];
