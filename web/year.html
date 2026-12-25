@@ -518,6 +518,8 @@ function boxed(i){
 // The face, or another sheet's picture when only that one can be checked.
 // For these the group photo has another picture of their いあきゃら sheet: the first one is not full-length.
 const STANDING = {"liselotte": "https://image.iaproject.app/de85b850-6b49-4103-8b69-731afc4a6ff9"};
+// Everyone in the photo is given the same height; these are much shorter than the others (132cm beside about 172cm).
+const SHORT = {"liselotte": 132 / 172};
 const photoOf = p => STANDING[p.key] ? STANDING[p.key] : readable(p.face.image) ? p.face.image : p.sheets.map(c => c.image).find(u => okImg(u) && readable(u)) || p.face.image;
 // Where the pixels are read the address is another one: the copy the browser keeps from a plain <img> can't be read.
 const own = u => u + (u.includes("?") ? "&" : "?") + "photo=1";
@@ -603,6 +605,7 @@ function lineup(alive, lost, tall){
   const mix = (a, b) => { const o = middle(a), n = o.length; b.forEach((s, i) => o.splice(Math.round((i + .5) * n / b.length) + i, 0, s)); return o; };
   let F, B, N = [], row;
   if (tall){
+    for (const s of [...alive, ...lost]) s.k = SHORT[s.p.key];
     const hf = h * (phone ? .52 : .68), hb = h * (phone ? .47 : .6), ov = phone ? 16 : 14;
     const wide = (s, height) => s.r * height * (s.k || 1) - ov * 2, sum = (l, height) => l.reduce((x, s) => x + wide(s, height), 0);
     // Take as many as the width holds, the front row first.
