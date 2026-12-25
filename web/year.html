@@ -73,6 +73,7 @@ a{color:inherit} img{display:block}
 .row{position:absolute;left:50%;display:flex;align-items:flex-end;justify-content:center;transform:translateX(-50%);width:max-content}
 .row.back{bottom:13%;height:60%;z-index:1}
 .row.front{bottom:3.5%;height:68%;z-index:2}
+.row.near{bottom:0;z-index:3}
 .fig{display:block;height:100%;flex:none;margin:0 var(--ov,-14px);position:relative;pointer-events:none}
 .fig img{height:100%;width:auto;pointer-events:auto;filter:drop-shadow(0 10px 9px rgb(0 0 0 / .28));transform-origin:50% 100%;transition:transform .45s cubic-bezier(.16,1,.3,1)}
 .row.back .fig img{filter:drop-shadow(0 10px 9px rgb(0 0 0 / .22)) brightness(.94)}
@@ -341,7 +342,12 @@ const facesOf = (y, year) => [...new Set([...rankOf(y).map(r => r[0]), ...y.made
 
 /* A lost sheet was lost in the last scenario it played. Someone is shown as lost only in that year: in the years
    before, they were alive. */
-const lossesOf = p => p.sheets.filter(isLost).map(c => scenariosOf(c).filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date)).at(-1)).filter(Boolean);
+// Two on the same day don't tell which: the owner said it for these.
+const LOST_AT = {"春井結月": "一人ノ降霊"};
+const lossesOf = p => p.sheets.filter(isLost).map(c => {
+  const l = scenariosOf(c).filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date)), last = l.filter(x => x.date === l.at(-1).date);
+  return last.find(x => x.name === LOST_AT[p.key]) || last.at(-1);
+}).filter(Boolean);
 const lastDay = p => p.sheets.flatMap(scenariosOf).map(x => x.date).filter(Boolean).sort().at(-1) || "";
 const lostIn = (p, year) => p.lost && lastDay(p).startsWith(year);
 // Those lost in the year, in that order: they stand in the group photo too, in grey.
@@ -419,7 +425,7 @@ function render(){
   <header class="stage${bare ? " bare" : ""}">
     <nav class="years wrap" aria-label="年">${keys.map(k => `<a href="year${k}/"${k === year ? ` aria-current="page"` : ""}>${k}</a>`).join("")}</nav>
     <h1>${year}<small>年のシザキカノトのTRPGキャラクター</small></h1>
-    <div class="row back" id="back"></div><div class="row front" id="front"></div>
+    <div class="row back" id="back"></div><div class="row front" id="front"></div><div class="row near" id="near"></div>
   </header>
   <div class="cap" id="cap" hidden></div>
   <main><div class="wrap">
@@ -504,7 +510,9 @@ function boxed(i){
   } catch { return false; }
 }
 // The face, or another sheet's picture when only that one can be checked.
-const photoOf = p => readable(p.face.image) ? p.face.image : p.sheets.map(c => c.image).find(u => okImg(u) && readable(u)) || p.face.image;
+// For these the group photo has another picture of their いあきゃら sheet: the first one is not full-length.
+const STANDING = {"liselotte": "https://image.iaproject.app/de85b850-6b49-4103-8b69-731afc4a6ff9"};
+const photoOf = p => STANDING[p.key] ? STANDING[p.key] : readable(p.face.image) ? p.face.image : p.sheets.map(c => c.image).find(u => okImg(u) && readable(u)) || p.face.image;
 // Where the pixels are read the address is another one: the copy the browser keeps from a plain <img> can't be read.
 const own = u => u + (u.includes("?") ? "&" : "?") + "photo=1";
 // A picture that fails or hangs is asked for once more: the photo should not lack someone for one bad answer.
@@ -515,9 +523,23 @@ const load = (src, cors, ms = 9000, again = 1) => new Promise((ok, no) => {
   i.onload = () => { clearTimeout(t); ok(i); }; i.onerror = bad;
   i.src = src;
 });
+// Full-length: the figure itself, without the empty margins, is slim, or narrows down to the feet.
+const isFull = (r, foot) => r < .42 || r < .9 && foot < .4;
+function fullLength(i){
+  try {
+    const n = 120, c = document.createElement("canvas"); c.width = c.height = n;
+    const g = c.getContext("2d"); g.drawImage(i, 0, 0, n, n);
+    const d = g.getImageData(0, 0, n, n).data, on = (x, y) => d[(y * n + x) * 4 + 3] > 40;
+    let x0 = n, x1 = 0, y0 = n, y1 = 0, foot = 0;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (on(x, y)){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = y; }
+    for (let x = x0; x <= x1; x++) if (on(x, Math.max(y0, y1 - 1))) foot++;
+    const w = x1 - x0 + 1;
+    return isFull(w * i.naturalWidth / ((y1 - y0 + 1) * i.naturalHeight), foot / w);
+  } catch { return i.naturalWidth / i.naturalHeight < .56; }
+}
 const shape = async p => {
   const u = photoOf(p), can = readable(u), i = await load(can ? own(u) : u, can).catch(() => null);
-  return !i || can && boxed(i) ? null : {p, r: i.naturalWidth / i.naturalHeight, src: i.src};
+  return !i || can && boxed(i) ? null : {p, r: i.naturalWidth / i.naturalHeight, src: i.src, full: fullLength(i)};
 };
 /* Someone lost in the year is in the photo whatever their picture is like: a plain background is taken out from the
    top corners inwards, the empty margins go, and `cut` says the body is cut off at the bottom (not a full-length one). */
@@ -548,7 +570,7 @@ const cutout = p => load(own(photoOf(p)), true).then(i => new Promise(ok => {
       const cw = x1 - x0 + 1, ch = y1 - y0 + 1; let foot = 0;
       for (let x = x0; x <= x1; x++) if (d[at(x, Math.max(y0, y1 - 3)) + 3] > 40) foot++;
       const o = document.createElement("canvas"); o.width = cw; o.height = ch; o.getContext("2d").drawImage(c, x0, y0, cw, ch, 0, 0, cw, ch);
-      o.toBlob(b => ok(b ? {p, r: cw / ch, src: URL.createObjectURL(b), cut: foot / cw > .4 && cw / ch > .42} : null));
+      o.toBlob(b => ok(b ? {p, r: cw / ch, src: URL.createObjectURL(b), cut: !isFull(cw / ch, foot / cw)} : null));
     } catch { ok(null); }
   })).catch(() => null);
 let shown = "";
@@ -573,39 +595,48 @@ function lineup(alive, lost, tall){
   const middle = l => l.reduce((o, s, i) => i % 2 ? [...o, s] : [s, ...o], []);   // the first in the middle, then right, left, …
   // The lost stand among the others, spread over the row.
   const mix = (a, b) => { const o = middle(a), n = o.length; b.forEach((s, i) => o.splice(Math.round((i + .5) * n / b.length) + i, 0, s)); return o; };
-  let F, B, row;
+  let F, B, N = [], row;
   if (tall){
     const hf = h * (phone ? .52 : .68), hb = h * (phone ? .47 : .6), ov = phone ? 16 : 14;
     const wide = (s, height) => s.r * height * (s.k || 1) - ov * 2, sum = (l, height) => l.reduce((x, s) => x + wide(s, height), 0);
     // Take as many as the width holds, the front row first.
     const take = (from, height, room, least) => { let x = 0; const out = []; for (const s of from){ const d = wide(s, height); if (out.length >= least && x + d > room) break; x += d; out.push(s); } return out; };
-    // Those cut off at the bottom stand behind, smaller and higher up, so that the front row hides where they end.
-    const cut = lost.filter(s => s.cut).map(s => ({...s, k: .66, up: hb * .46})), full = lost.filter(s => !s.cut);
-    const lf = full.slice(0, phone ? 2 : 4), lb = [...full.slice(lf.length), ...cut];   // in front, where nobody hides them
+    // Those cut off at the bottom are nearest, before the standing ones: the edge of the photo is where they end.
+    const cut = lost.filter(s => s.cut), full = lost.filter(s => !s.cut);
+    const lf = full.slice(0, phone ? 2 : 4), lb = full.slice(lf.length);   // in front, where nobody hides them
     const front = take(alive, hf, w * .96 - sum(lf, hf), 1), back = take(alive.slice(front.length), hb, w * .88 - sum(lb, hb), 0);
     F = mix(front, lf); B = mix(back, lb);
     row = (l, height, room) => ({height, ov: Math.max(ov, (l.reduce((x, s) => x + s.r * height * (s.k || 1), 0) - room) / 2 / Math.max(1, l.length))});
     F.row = row(F, hf, w * .98); B.row = row(B, hb, w * .92);
+    N = cut; N.row = {height: h * (phone ? .27 : .4), ov: -w * .04, bottom: 0};
   } else {
     // Mostly busts: everyone at the same size, in two rows like a class photo, as large as the width allows.
-    const all = [...alive.slice(0, phone ? 4 : 7).map(s => ({...s})), ...lost.map(s => ({...s, k: s.r < .56 || !s.cut ? 1.25 : 1}))];
-    const full = all.filter(s => s.k > 1), rest = all.filter(s => !(s.k > 1)), half = Math.ceil(all.length / 2);
-    const back = [...full, ...rest.filter((_, i) => i % 2)].slice(0, Math.max(half, full.length)), front = rest.filter(s => !back.includes(s));
+    const all = [...alive.slice(0, phone ? 4 : 7).map(s => ({...s})), ...lost.map(s => ({...s, full: !s.cut}))];
+    for (const s of all) s.k = s.full ? 1.45 : 1;
+    const full = all.filter(s => s.full), rest = all.filter(s => !s.full), half = Math.ceil(all.length / 2);
+    const back = rest.length <= (phone ? 3 : 6) ? full : [...full, ...rest.filter((_, i) => i % 2)].slice(0, Math.max(half, full.length)), front = rest.filter(s => !back.includes(s));
     const lap = .24, size = l => w * .98 / Math.max(.1, l.reduce((x, s) => x + s.r * (s.k || 1), 0) * (1 - lap));
     const height = Math.min(h * (phone ? .36 : .56), Math.max(h * .3, Math.min(size(front), size(back))));
+    // The full-length ones stand on the floor, their heads in the picture and, where busts are in two rows, above those.
+    const floor = back === full;
+    for (const s of full){
+      s.down = floor ? 0 : height * .5 - h * .06;
+      s.k = (floor ? h * .7 : Math.min(height * 1.35, h * .84 - height * .5) + s.down) / height;
+    }
     F = mix(front.filter(s => !lostIn(s.p, shown)), front.filter(s => lostIn(s.p, shown))); B = mix(back.filter(s => !lostIn(s.p, shown)), back.filter(s => lostIn(s.p, shown)));
-    for (const s of B) if (!(s.k > 1) && s.r >= .56) s.fade = true;
-    const over = l => { const x = l.reduce((x, s) => x + s.r * height * (s.k || 1), 0); return Math.max(x * lap, x - w) / 2 / Math.max(1, l.length); };
-    F.row = {height, ov: over(F), bottom: 0}; B.row = {height, ov: over(B), bottom: height * .5};
+    for (const s of B) if (!s.full) s.fade = true;
+    const over = l => { const x = l.reduce((x, s) => x + s.r * height * (s.k || 1), 0); return (x < w * .6 ? x - w * .7 : Math.max(x * lap, x - w)) / 2 / Math.max(1, l.length); };   // few: spread out
+    F.row = {height, ov: over(F), bottom: 0}; B.row = {height, ov: over(B), bottom: floor ? h * .07 : height * .5};
   }
-  const fig = (s, i, ov) => `<a class="fig${lostIn(s.p, shown) ? " lost" : ""}${s.up || s.fade ? " cut" : ""}" href="${linkOf(s.p)}" target="_blank" rel="noopener" data-fan="${esc(s.p.key)}" tabindex="-1" aria-hidden="true" title="${esc(s.p.name)}" style="--i:${i};--ov:${-ov}px${s.k ? `;height:${s.k * 100}%` : ""}${s.up ? `;bottom:${s.up}px` : ""}"><img src="${esc(s.src)}" alt="" referrerpolicy="no-referrer"${/^https:/.test(s.src) && readable(photoOf(s.p)) ? ` crossorigin="anonymous"` : ""}></a>`;
-  for (const [id, l, n] of [["back", B, 0], ["front", F, 2]]){
-    const el = $(id); el.style.height = `${l.row.height}px`; el.style.bottom = l.row.bottom === undefined ? "" : `${l.row.bottom}px`;
+  const fig = (s, i, ov) => `<a class="fig${lostIn(s.p, shown) ? " lost" : ""}${s.fade ? " cut" : ""}" href="${linkOf(s.p)}" target="_blank" rel="noopener" data-fan="${esc(s.p.key)}" tabindex="-1" aria-hidden="true" title="${esc(s.p.name)}" style="--i:${i};--ov:${-ov}px${s.k ? `;height:${s.k * 100}%` : ""}${s.down ? `;bottom:${-s.down}px` : ""}"><img src="${esc(s.src)}" alt="" referrerpolicy="no-referrer"${/^https:/.test(s.src) && readable(photoOf(s.p)) ? ` crossorigin="anonymous"` : ""}></a>`;
+  for (const [id, l, n] of [["back", B, 0], ["front", F, 2], ["near", N, 6]]){
+    const el = $(id); if (l.row) el.style.height = `${l.row.height}px`; if (l.row) el.style.bottom = l.row.bottom === undefined ? "" : `${l.row.bottom}px`;
+    if (!l.length){ el.innerHTML = ""; continue; }
     el.innerHTML = l.map((s, i) => fig(s, i + n, l.row.ov)).join("");
   }
   const names = l => l.map(s => `<a href="${linkOf(s.p)}" target="_blank" rel="noopener">${esc(s.p.name)}</a>`).join("、");
   $("cap").hidden = false;
-  $("cap").innerHTML = `<dl class="wrap">${B.length ? `<dt>後列左から</dt><dd>${names(B)}</dd>` : ""}<dt>${B.length ? "前列左から" : "左から"}</dt><dd>${names(F)}</dd></dl>`;
+  $("cap").innerHTML = `<dl class="wrap">${B.length ? `<dt>後列左から</dt><dd>${names(B)}</dd>` : ""}<dt>${B.length ? "前列左から" : "左から"}</dt><dd>${names(F)}</dd>${N.length ? `<dt>手前</dt><dd>${names(N)}</dd>` : ""}</dl>`;
 }
 let lastW = innerWidth;
 addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; const l = $("front")?.parentNode.lineup; if (l) lineup(...l); });
