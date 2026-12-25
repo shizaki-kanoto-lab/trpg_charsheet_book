@@ -601,7 +601,7 @@ function renderIndex(){
     <p class="eyebrow">TRPG Character Archive</p>
     <h1 class="sub">シザキカノトの<span class="nb">TRPGキャラクター一覧</span></h1>
     <div class="rule" aria-hidden="true"><i></i></div>
-    <div class="ho-links"><a class="ho-link" href="#ho">HOの傾向を見る →</a><a class="ho-link" href="#year">年ごとの集計を見る →</a></div>
+    <div class="ho-links"><a class="ho-link" href="#ho">HOの傾向を見る →</a><a class="ho-link" href="year.html">年ごとの集計を見る →</a></div>
   </header>
   <main class="wrap">
     <div class="bar">
@@ -855,7 +855,8 @@ function renderHo(){
   }
 }
 
-/* ---------- 年ごとの集計 (#year, #year/2025): characters made, and scenarios each went on to ----------
+/* ---------- 年ごとの集計 (#year, #year/2025) for the owner, linked from the sheet book only; the gallery's own
+   link goes to year.html, the one to show other people. Characters made, and scenarios each went on to ----------
    A character counts as made in the year of their first dated scenario, whatever the system. 継続 lists the
    characters who went to a second or later scenario in the year, each with every scenario of that year, the
    first one included (two scenarios in the year they were made = 2回). Counted as on the HO page: a scenario on two sheets of one character
