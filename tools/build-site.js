@@ -356,10 +356,10 @@ async function runDates(token) {
   try {
     const sessions = await allPages(token, TAKU_DB);
     out.years = takuYears(sessions.map(pg => ({ date: prop(pg.properties["日付"]), system: prop(pg.properties["システム"]), role: prop(pg.properties["PL/GM"]), title: prop(pg.properties["シナリオ"]), created: pg.created_time, id: pg.id })), await plannedSessions(token));
-    // The picture of the last session as GM: its 卓報告's カバー画像 (else the page cover), copied because its URL expires.
+    // The picture of each last session: its 卓報告's カバー画像 (else the page cover), copied because its URL expires.
     const fileUrl = f => f?.type === "external" ? f.external.url : f?.file?.url;
-    for (const { last } of Object.values(out.years)) for (const [side, l] of Object.entries(last)) {
-      const pg = side === "GM" && l.id && sessions.find(s => s.id === l.id);
+    for (const { last } of Object.values(out.years)) for (const l of Object.values(last)) {
+      const pg = l.id && sessions.find(s => s.id === l.id);
       delete l.id;
       const cover = pg && (fileUrl(pg.properties["カバー画像"]?.files?.[0]) || fileUrl(pg.cover));
       if (cover) try { l.image = await copyNotionImage(cover, pg.id); }
@@ -385,7 +385,7 @@ async function runDates(token) {
 //   systems  {"CoC": {PL: 87, GM: 84, SGM: 1, 見学: 1}}; KP and DL are GM, SKP is SGM
 //   order    each system's sessions by date, one letter each: {"CoC": "PGGP見"} (P: PL, G: GM and SGM, 見: 見学)
 //   last     the last session of the year as PL and as GM: {PL: {date, title}, GM: {date, title}}; the days of
-//            plans (卓予定) that have no 卓報告 yet count here too (plan: true), but not in the numbers. GM also has image
+//            plans (卓予定) that have no 卓報告 yet count here too (plan: true), but not in the numbers. image: the 卓報告's カバー画像
 //   unset    titles of the sessions whose PL/GM is empty, which are counted nowhere
 const TAKU_SIDE = { PL: "PL", GM: "GM", KP: "GM", DL: "GM", SKP: "SGM", "見学": "見学" };
 function takuYears(sessions, plans = [], today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) {

@@ -113,7 +113,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .ends a img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .ends div{position:relative;max-width:62%;font-weight:700}
 .ends .egm div{max-width:none}
-.ends .egm:has(.cover){flex-direction:column;align-items:stretch;justify-content:flex-end;padding:0}.ends .egm .cover{display:block;width:100%;aspect-ratio:16/9;flex:1 1 auto;min-height:0;object-fit:cover}.ends .egm .cover+div{padding:20px max(20px,3vw) 26px}
+.ends li:has(.cover){flex-direction:column;align-items:stretch;justify-content:flex-end;padding:0}.ends .cover{display:block;width:100%;aspect-ratio:16/9;flex:1 1 auto;min-height:0;object-fit:cover}.ends .cover+div{max-width:none;padding:20px max(20px,3vw) 26px}
 .ends b{display:block;font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.4rem,3.3vw,2.7rem);line-height:1.35;margin:4px 0 6px;overflow-wrap:anywhere;text-wrap:balance}
 .ends small{font-size:.9rem}
 .ends :focus-visible{outline-color:currentColor;outline-offset:-4px}
@@ -343,7 +343,9 @@ function playsHTML(year){
   const cast = l => S.people.filter(p => p.tabs.some(c => scenariosOf(c).some(x => x.date === l.date && key(l.title) && (key(x.name).startsWith(key(l.title)) || key(l.title).startsWith(key(x.name)))))).slice(0, 2);
   const ends = year < ny || nm === "12" ? ["PL", "GM"].filter(k => y.last?.[k]?.title).map(k => {
     const l = y.last[k], who = k === "PL" ? cast(l) : [];
-    return `<li class="${k === "PL" ? "epl" : "egm"}">${who.map(p => `<a href="${linkOf(p)}" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}${k === "GM" && okImg(l.image) ? `<img class="cover" src="${esc(l.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<div><span>${k}卓納め　${md(l.date)}${l.plan ? "（予定）" : ""}</span><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></li>`;
+    // As PL the character stands there; the 卓報告's cover is for GM, and for a session whose character isn't known.
+    const cover = okImg(l.image) && !who.some(p => okImg(p.face.image));
+    return `<li class="${k === "PL" ? "epl" : "egm"}">${who.map(p => `<a href="${linkOf(p)}" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}${cover ? `<img class="cover" src="${esc(l.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<div><span>${k}卓納め　${md(l.date)}${l.plan ? "（予定）" : ""}</span><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></li>`;
   }) : [];
   return `</div>
   <section class="plays" aria-labelledby="playsh"><div class="wrap">
