@@ -429,11 +429,17 @@ async function main() {
   chars.push(...await mamonoChars(token));
   fs.writeFileSync(path.join(OUT, "data.json"), JSON.stringify({ generatedAt: new Date().toISOString(), chars }));
   for (const f of ["favicon.svg", "banner.svg", "gallery.html", "year.html", "crowla-light.png", "crowla-dark.png", "og.jpg"]) fs.copyFileSync(path.join(ROOT, "web", f), path.join(OUT, f));
+  // …/year2022: GitHub Pages serves year2022.html there. One copy of year.html for each year with a 卓報告 date.
+  const yearPage = fs.readFileSync(path.join(ROOT, "web", "year.html"), "utf8");
+  for (const y of yearsOf(chars)) fs.writeFileSync(path.join(OUT, `year${y}.html`), yearPageFor(yearPage, y));
   const page = fs.readFileSync(path.join(ROOT, "web", "index.html"), "utf8");
   fs.writeFileSync(path.join(OUT, "index.html"),
     `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,noimageindex"><link rel="icon" href="favicon.svg" type="image/svg+xml"></head><body>\n${page}\n</body></html>\n`);
   console.log(`${chars.length}枚を書き出しました（本文を読み直し ${chars.length - reused}枚・前回分を再利用 ${reused}枚）`);
 }
 
+const yearsOf = chars => [...new Set(chars.flatMap(c => Object.values(c.dates || {})).map(d => String(d).slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort();
+const yearPageFor = (html, y) => html.replaceAll("シザキカノトの一年", `シザキカノトの${y}年`).replace("trpg_charsheet_book/year.html\"", `trpg_charsheet_book/year${y}\"`);
+
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-else module.exports = { kedamonoChars, houkagoChars, mamonoChars };
+else module.exports = { yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
