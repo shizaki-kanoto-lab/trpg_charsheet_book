@@ -131,7 +131,12 @@ async function copyBlockedImages(chars) {
 // Characters whose pictures on every sheet are taken from their sheet of this system: キャラクターシート倉庫 keeps
 // only a small copy (250px high) of the same drawing.
 const PICTURE_OF = { "一文字紅": /^クトゥルフ/ };
+// Sheets shown with another of their pictures than the first (いあきゃら holds several, the sheet book keeps one).
+const SHEET_PICTURE = {
+  "https://iachara.com/view/6400658": "https://image.iaproject.app/5c13b6fb-6da2-409b-8705-4081e5d805f1",   // 須蛇宮 合歓彦: the 2nd
+};
 function usePictureOf(chars) {
+  for (const c of chars) if (SHEET_PICTURE[c.sourceUrl]) c.image = SHEET_PICTURE[c.sourceUrl];
   const key = c => String(c.name || "").normalize("NFKC").replace(/\s+/g, "");
   for (const [name, system] of Object.entries(PICTURE_OF)) {
     const sheets = chars.filter(c => key(c) === name), from = sheets.find(c => system.test(c.system || "") && c.image);
