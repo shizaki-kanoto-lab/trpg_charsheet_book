@@ -128,6 +128,16 @@ async function copyBlockedImages(chars) {
   if (copied) console.log(`立ち絵 ${copied}枚をサイトにコピーしました`);
 }
 
+// Characters whose pictures on every sheet are taken from their sheet of this system: キャラクターシート倉庫 keeps
+// only a small copy (250px high) of the same drawing.
+const PICTURE_OF = { "一文字紅": /^クトゥルフ/ };
+function usePictureOf(chars) {
+  const key = c => String(c.name || "").normalize("NFKC").replace(/\s+/g, "");
+  for (const [name, system] of Object.entries(PICTURE_OF)) {
+    const sheets = chars.filter(c => key(c) === name), from = sheets.find(c => system.test(c.system || "") && c.image);
+    if (from) for (const c of sheets) c.image = from.image;
+  }
+}
 // The yearly group photo cuts those lost in the year out of their background, which a page can only do with
 // pictures it may read: いあきゃら allows it, the others (Firebase) don't, so the site carries a copy of those.
 async function copyLostImages(chars) {
@@ -538,6 +548,7 @@ async function main() {
 
   fs.mkdirSync(OUT, { recursive: true });
   await copyBlockedImages(chars);
+  usePictureOf(chars);
   await copyLostImages(chars);
   chars.push(...await kedamonoChars(token));
   chars.push(...await houkagoChars(token));
@@ -570,4 +581,4 @@ const yearPageFor = (html, y) => html.replaceAll("シザキカノトの一年", 
 
 const sharedPicture = (html, y) => html.replace("trpg_charsheet_book/og.jpg\"", `trpg_charsheet_book/og/year${y}.jpg"`);
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-else module.exports = { copyLostImages, linesDated, sharedPicture, addDays, takuYears, planDays, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
+else module.exports = { usePictureOf, copyLostImages, linesDated, sharedPicture, addDays, takuYears, planDays, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
