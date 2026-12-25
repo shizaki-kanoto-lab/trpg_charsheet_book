@@ -300,6 +300,13 @@ dialog.tl .grp{margin:18px 0 4px;font-size:.78rem;letter-spacing:.14em;color:var
 .hotabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--copper)}
 .hotabs button:hover{color:var(--ink)}
 /* ---------- 年ごとの集計 (#year) ---------- (built from the HO page's parts) */
+.taku{margin-bottom:22px}
+.taku pre{margin:12px 0 14px;padding:14px 16px;font:inherit;font-size:.92rem;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:6px;max-height:420px;overflow:auto}
+.takucopy{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:10px 18px;font-weight:700}
+:root[data-theme="dark"] .takucopy{color:#111117}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .takucopy{color:#111117}}
+.takucopy:hover{filter:brightness(1.08)}.takucopy:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.takudone{margin-left:12px;font-size:.88rem;color:var(--muted)}
 .ho-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 28px}
 .hotabs a{flex:none;padding:6px 14px 8px;font-size:.92rem;font-weight:700;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .hotabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--copper)}
@@ -528,7 +535,7 @@ function splitNotes(notes){
   return {profile, text: rest.join("\n").replace(/^\s+|\s+$/g, "")};
 }
 
-const S = {chars:[], people:[], sys: store.get("gSys") || "", lost: store.get("gLost") === "1", sheet:{}};
+const S = {chars:[], people:[], years:{}, sys: store.get("gSys") || "", lost: store.get("gLost") === "1", sheet:{}};
 
 /* One entry per person; the face is the picture of the sheet with the most scenarios. */
 function buildPeople(){
@@ -887,6 +894,32 @@ function yearStats(){
   for (const y of years.values()) for (const [p, l] of y.cont) if (l.every(r => r.first)) y.cont.delete(p);
   return {years, undated};
 }
+/* The year's sessions as text to post, in the form しざき writes it every year (from 卓報告, see takuYears in
+   tools/build-site.js). KP and DL are GM; the total and a system's number include SGM and 見学. */
+const TAKU_NAMES = {emoklore:"エモクロア", dx3rd:"DX3rd", gaiacare:"ガイアケア", "マダミス":"マーダーミステリー", "トーキョーNOVA":"トーキョーN◎VA", "他システム":"その他"};
+function takuText(year){
+  const y = S.years[year];
+  if (!y) return "";
+  const sides = ["PL", "GM", "SGM", "見学"], rows = Object.entries(y.systems).map(([k, v]) => ({k, v, n: sides.reduce((s, x) => s + (v[x] || 0), 0)}));
+  const last = k => ["マダミス", "他システム"].indexOf(k);
+  rows.sort((a, b) => last(a.k) - last(b.k) || b.n - a.n);
+  const sum = x => rows.reduce((s, r) => s + (r.v[x] || 0), 0);
+  const label = (k, x) => x === "GM" ? {CoC:"KP", emoklore:"DL"}[k] || "GM" : x === "SGM" && k === "CoC" ? "SKP" : x;
+  // 卓納め only once the year is ending.
+  const [ny, nm] = new Date(Date.now() + 9 * 3600e3).toISOString().split("-");
+  const ends = year < ny || nm === "12";
+  return [`▶︎${year}年卓数`, `PL総数：${sum("PL")}`, `GM総数：${sum("GM")}`, sum("SGM") ? `SGM総数：${sum("SGM")}` : null, sum("見学") ? `見学：${sum("見学")}` : null,
+    `合計：${rows.reduce((s, r) => s + r.n, 0)}卓`, "",
+    ...["GM", "PL"].flatMap(x => ends && y.last[x] ? [`${x}卓納め`, y.last[x].title, ""] : []),
+    "▶︎システム別", ...rows.map(r => `${TAKU_NAMES[r.k] || r.k}：${r.n} （${sides.filter(x => r.v[x]).map(x => label(r.k, x) + r.v[x]).join(" ")}）`)].filter(l => l !== null).join("\n");
+}
+function takuHTML(year){
+  const text = takuText(year), unset = S.years[year]?.unset || [];
+  return text ? `<div class="hocard taku"><h2>${esc(year)}年の卓数（コピー用）</h2>
+      <pre id="takutext" tabindex="0">${esc(text)}</pre>
+      <button type="button" class="takucopy" data-takucopy>テキストをコピー</button><span class="takudone" role="status"></span>
+      ${unset.length ? `<p class="sub">卓報告の「PL/GM」が空なので数えていない卓：${unset.map(esc).join("、")}</p>` : ""}</div>` : "";
+}
 function renderYear(){
   const {years, undated} = yearStats();
   const keys = [...years.keys()].sort().reverse();
@@ -925,6 +958,7 @@ function renderYear(){
     <nav class="hotabs" aria-label="年">
       ${keys.map(k => `<a href="#year/${k}"${k === year ? ` aria-current="page"` : ""}>${k}年</a>`).join("")}
     </nav>
+    ${takuHTML(year)}
     <div class="hoaxis" role="group" aria-label="見るもの">
       <button type="button" data-ytab="new" aria-pressed="${isNew}">新しく作った<b>${made.length}</b>人</button><button type="button" data-ytab="cont" aria-pressed="${!isNew}">継続<b>${rank.length}</b>人</button>
     </div>
@@ -963,6 +997,13 @@ document.addEventListener("click", e => {
   if (hs){ HO_S.sys = hs.dataset.hsys; renderHo(); return; }
   const ha = e.target.closest("[data-haxis]");
   if (ha){ HO_S.axis = ha.dataset.haxis; renderHo(); $("root").querySelector(`[data-haxis="${HO_S.axis}"]`)?.focus(); return; }
+  const tc = e.target.closest("[data-takucopy]");
+  if (tc){
+    const pre = $("takutext"), done = tc.nextElementSibling;
+    const pick = () => { getSelection().selectAllChildren(pre); done.textContent = "コピーできませんでした。選択したので、手でコピーしてください。"; };
+    try { navigator.clipboard.writeText(pre.textContent).then(() => { done.textContent = "コピーしました"; setTimeout(() => done.textContent = "", 2500); }, pick); } catch { pick(); }
+    return;
+  }
   const yt = e.target.closest("[data-ytab]");
   if (yt){ YR_S.tab = yt.dataset.ytab; renderYear(); $("root").querySelector(`[data-ytab="${YR_S.tab}"]`)?.focus(); return; }
   const ht = e.target.closest("[data-htab]");
@@ -995,7 +1036,7 @@ async function load(again){
   }
   if (again && data.generatedAt === generatedAt) return;
   generatedAt = data.generatedAt;
-  S.chars = data.chars || [];
+  S.chars = data.chars || []; S.years = data.years || {};
   buildPeople();
   if (S.sys && !S.people.some(p => p.systems.includes(S.sys))) S.sys = "";
   if (!again) return route();

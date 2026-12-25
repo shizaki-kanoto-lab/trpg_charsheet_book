@@ -354,7 +354,9 @@ async function mamonoChars(token) {
 async function runDates(token) {
   const out = new Map();
   try {
-    const taku = new Map((await allPages(token, TAKU_DB)).map(pg => [pg.id.replace(/-/g, ""), prop(pg.properties["日付"])]));
+    const sessions = await allPages(token, TAKU_DB);
+    out.years = takuYears(sessions.map(pg => ({ date: prop(pg.properties["日付"]), system: prop(pg.properties["システム"]), role: prop(pg.properties["PL/GM"]), title: prop(pg.properties["シナリオ"]), created: pg.created_time })));
+    const taku = new Map(sessions.map(pg => [pg.id.replace(/-/g, ""), prop(pg.properties["日付"])]));
     for (const pg of await allPages(token, RUNS_DB)) {
       const dates = (prop(pg.properties["卓報告"]) || []).map(id => taku.get(id));
       const date = prop(pg.properties["通過日"]) || (dates.length === 1 && dates[0]) || "";
@@ -369,6 +371,26 @@ async function runDates(token) {
     }
   } catch (e) { console.log(`通過記録・卓報告を読めませんでした (${e.message})。ギャラリーの最初のシナリオはシートの順になります。`); }
   return out;
+}
+// The 卓報告 of each year, up to today in Japan, for the yearly pages:
+//   systems  {"CoC": {PL: 87, GM: 84, SGM: 1, 見学: 1}}; KP and DL are GM, SKP is SGM
+//   last     the last session of the year as PL and as GM: {PL: {date, title}, GM: {date, title}}
+//   unset    titles of the sessions whose PL/GM is empty, which are counted nowhere
+const TAKU_SIDE = { PL: "PL", GM: "GM", KP: "GM", DL: "GM", SKP: "SGM", "見学": "見学" };
+function takuYears(sessions, today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) {
+  const years = {};
+  for (const { date, system, role, title, created } of sessions) {
+    if (!date || date.slice(0, 10) > today) continue;
+    const y = years[date.slice(0, 4)] ||= { systems: {}, last: {}, unset: [] };
+    const side = TAKU_SIDE[role];
+    if (!side) { y.unset.push(title || "名前なし"); continue; }
+    const of = y.systems[system || "他システム"] ||= {};
+    of[side] = (of[side] || 0) + 1;
+    const at = date.slice(0, 10) + (created || ""), was = y.last[side];
+    if ((side === "PL" || side === "GM") && (!was || at > was.at)) y.last[side] = { date: date.slice(0, 10), title: title || "", at };
+  }
+  for (const y of Object.values(years)) for (const l of Object.values(y.last)) delete l.at;
+  return years;
 }
 // The date and PL人数 of each of a sheet's シナリオ lines, from its 通過記録 rows
 // ({dates: {line: "YYYY-MM-DD"}, pls: {line: "4PL" | "不明"}, series: {line: "シリーズ名"}}).
@@ -427,11 +449,14 @@ async function main() {
   chars.push(...await kedamonoChars(token));
   chars.push(...await houkagoChars(token));
   chars.push(...await mamonoChars(token));
-  fs.writeFileSync(path.join(OUT, "data.json"), JSON.stringify({ generatedAt: new Date().toISOString(), chars }));
+  fs.writeFileSync(path.join(OUT, "data.json"), JSON.stringify({ generatedAt: new Date().toISOString(), years: runs.years, chars }));
   for (const f of ["favicon.svg", "banner.svg", "gallery.html", "year.html", "crowla-light.png", "crowla-dark.png", "og.jpg"]) fs.copyFileSync(path.join(ROOT, "web", f), path.join(OUT, f));
-  // …/year2022: GitHub Pages serves year2022.html there. One copy of year.html for each year with a 卓報告 date.
+  // …/year2022/: one copy of year.html for each year with a 卓報告 date. Its links and files are those of the folder above.
   const yearPage = fs.readFileSync(path.join(ROOT, "web", "year.html"), "utf8");
-  for (const y of yearsOf(chars)) fs.writeFileSync(path.join(OUT, `year${y}.html`), yearPageFor(yearPage, y));
+  for (const y of yearsOf(chars)) {
+    fs.mkdirSync(path.join(OUT, `year${y}`), { recursive: true });
+    fs.writeFileSync(path.join(OUT, `year${y}`, "index.html"), yearPageFor(yearPage, y));
+  }
   const page = fs.readFileSync(path.join(ROOT, "web", "index.html"), "utf8");
   fs.writeFileSync(path.join(OUT, "index.html"),
     `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,noimageindex"><link rel="icon" href="favicon.svg" type="image/svg+xml"></head><body>\n${page}\n</body></html>\n`);
@@ -439,7 +464,8 @@ async function main() {
 }
 
 const yearsOf = chars => [...new Set(chars.flatMap(c => Object.values(c.dates || {})).map(d => String(d).slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort();
-const yearPageFor = (html, y) => html.replaceAll("シザキカノトの一年", `シザキカノトの${y}年`).replace("trpg_charsheet_book/year.html\"", `trpg_charsheet_book/year${y}\"`);
+const yearPageFor = (html, y) => html.replaceAll("シザキカノトの一年", `シザキカノトの${y}年`).replace("trpg_charsheet_book/year.html\"", `trpg_charsheet_book/year${y}/"`)
+  .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">');
 
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-else module.exports = { yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
+else module.exports = { takuYears, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };

@@ -24,7 +24,7 @@
 (function(){ try { var t = localStorage.getItem("charsheet-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {} })();
 </script>
 <style>
-/* The year to show other people (year.html for the latest, year2025 for one year: the build
+/* The year to show other people (year.html for the latest, year2025/ for one year: the build
    writes a copy per year, see tools/build-site.js; year.html#2025 still works and goes there): the characters as a group photo, those made
    in the year month by month, and those played again. The numbers are the same as in gallery.html#year;
    the functions marked "from gallery.html" are copies and must be changed together with it. */
@@ -91,6 +91,31 @@ a{color:inherit} img{display:block}
 .lead b{font-weight:800;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--fld) 62%,transparent) 0)}
 h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem);line-height:1.3;margin:clamp(64px,10vw,120px) 0 clamp(18px,2.6vw,30px);text-wrap:balance}
 
+.plays{background:radial-gradient(80% 60% at 50% 30%,rgb(255 255 255 / .22),transparent),var(--fld);color:var(--fink);margin-top:clamp(56px,9vw,104px);padding:clamp(40px,6vw,76px) 0 clamp(36px,5vw,60px)}
+.plays b,.plays h3{font-family:var(--f-mincho);font-weight:800}
+.plays h2{margin:0;font-size:clamp(1.7rem,4.6vw,3rem);line-height:1}
+.plays h2 b{font-size:clamp(6rem,19vw,14rem);line-height:.86;letter-spacing:-.04em;margin-right:.05em}
+.plays i{display:block;width:var(--b,20px);height:var(--b,20px)}
+.plays i.pl{background:#FFFCF5}.plays i.gm{background:var(--fink)}.plays i.see{border:2px solid var(--fink)}
+.key{display:flex;flex-wrap:wrap;gap:4px 30px;margin:22px 0 clamp(30px,4.6vw,54px);font-weight:700}
+.key span{display:inline-flex;align-items:baseline;gap:8px}.key b{font-size:1.9rem;line-height:1.2}.key i{align-self:center}
+.sys{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:34px 34px}
+.sys .big{grid-column:1/-1}
+.sys h3{margin:0;font-size:1.05rem;line-height:1.4}.sys .big h3{font-size:1.6rem}
+.sys p{margin:0;font-weight:700;font-size:.92rem;font-variant-numeric:tabular-nums}.sys p b{font-size:1.6rem;margin-right:.1em}.sys .big p b{font-size:2.6rem;line-height:1.2}
+.boxes{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 6px}
+.how{margin:34px 0 0;font-size:.88rem;font-weight:700}
+.rv .boxes i{transform:scale(0);transition:transform .5s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--k)*9ms + .15s)}.rv.in .boxes i{transform:none}
+.ends{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr}
+.ends li{position:relative;display:flex;align-items:flex-end;min-height:clamp(230px,30vw,380px);overflow:hidden;padding:26px max(20px,3vw)}
+.ends .epl{background:#FFFCF5;color:var(--fink)}.ends .egm{background:var(--fink);color:#FFFCF5}
+.ends a{position:absolute;right:0;bottom:0;top:16px;width:46%}.ends a+a{right:32%}
+.ends a img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.ends div{position:relative;max-width:62%;font-weight:700}
+.ends .egm div{max-width:none}
+.ends b{display:block;font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.4rem,3.3vw,2.7rem);line-height:1.35;margin:4px 0 6px;overflow-wrap:anywhere;text-wrap:balance}
+.ends small{font-size:.9rem}
+.ends :focus-visible{outline-color:currentColor;outline-offset:-4px}
 .wall{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:22px 12px}
 .month{aspect-ratio:3/4;background:var(--fld);color:var(--fink);display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px 12px;font-family:var(--f-mincho);font-weight:800;align-self:start}
 .month b{font-size:clamp(3.4rem,8vw,5.4rem);line-height:1}.month b i{font-style:normal;font-size:.34em;margin-left:.1em}
@@ -147,6 +172,8 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
   .wall{grid-template-columns:repeat(3,1fr);gap:16px 8px}
   .month{padding:8px 9px}.month b{font-size:2.9rem}.month span{font-size:.82rem}
   .one .nm{font-size:.88rem;margin-top:5px}.one .t{font-size:.7rem}
+  .plays i{--b:14px}.boxes{gap:3px}.sys{grid-template-columns:1fr 1fr;gap:26px 18px}.sys .big h3{font-size:1.25rem}
+  .ends{grid-template-columns:1fr}.ends li{min-height:220px}.ends .egm{min-height:150px}
   .cast>li,.cast>li.b,.cast>li.a{grid-column:1/-1;grid-template-columns:40% 1fr;gap:16px;align-items:start}
   .cast>li.a{grid-template-columns:1fr}.a .log.long{columns:1}
   .others img:nth-child(n+4){display:none}
@@ -284,7 +311,7 @@ function yearStats(){
 const FOOT = `<footer class="foot"><img class="crowla l" src="crowla-light.png" alt="隠れ家クロウラ CLAWLER THE HIDEOUT." width="761" height="158"><img class="crowla d" src="crowla-dark.png" alt="" width="761" height="158">© Shizaki Kanoto / 隠れ家クロウラ</footer>`;
 /* ---------- this page ---------- */
 
-const S = {chars:[], people:[]};
+const S = {chars:[], people:[], years:{}};
 const YEAR0 = 2022;
 const fldOf = y => ((Number(y) - YEAR0) % 5 + 5) % 5;
 const md = d => d.slice(5).split("-").map(Number).join("/");
@@ -295,10 +322,42 @@ const pic = p => `<span class="pic"><span class="ini" aria-hidden="true">${esc([
 const rankOf = y => [...y.cont].sort((a, b) => b[1].length - a[1].length || kana(a[0], b[0]));
 const facesOf = y => [...new Set([...rankOf(y).map(r => r[0]), ...y.made.map(r => r.p)])].filter(p => okImg(p.face.image) && !p.lost);
 
+/* The year's sessions (卓報告) as one square each, by system: light as PL, dark as GM, an outline for 見学.
+   Then the last session of the year on each side, with the characters who played it. */
+const TAKU_SYS = {CoC:"クトゥルフ神話TRPG", emoklore:"エモクロアTRPG", dx3rd:"ダブルクロス", gaiacare:"ガイアケアTRPG", "マダミス":"マーダーミステリー", "トーキョーNOVA":"トーキョーN◎VA", "他システム":"そのほか"};
+const SIDES = [["PL", "pl", "PL"], ["GM", "gm", "GM"], ["見学", "see", "見学"]];
+function playsHTML(year){
+  const y = S.years[year];
+  const rows = Object.entries(y?.systems || {}).map(([k, v]) => ({name: TAKU_SYS[k] || k, other: k === "他システム", v: {PL: v.PL || 0, GM: (v.GM || 0) + (v.SGM || 0), "見学": v["見学"] || 0}}));
+  for (const r of rows) r.n = r.v.PL + r.v.GM + r.v["見学"];
+  rows.sort((a, b) => a.other - b.other || b.n - a.n || a.name.localeCompare(b.name, "ja"));
+  const n = rows.reduce((s, r) => s + r.n, 0);
+  if (!n) return "";
+  const pct = x => x / n < .01 ? "1%未満" : `${Math.round(x / n * 100)}%`;
+  const total = SIDES.map(([k, c, l]) => [rows.reduce((s, r) => s + r.v[k], 0), c, l]).filter(x => x[0]);
+  const boxes = r => { let i = 0; return SIDES.map(([k, c]) => Array.from({length: r.v[k]}, () => `<i class="${c}" style="--k:${i++}"></i>`).join("")).join(""); };
+  const say = r => SIDES.filter(([k]) => r.v[k]).map(([k,, l]) => `${l} ${r.v[k]}`).join("・");
+  const [ny, nm] = new Date(Date.now() + 9 * 3600e3).toISOString().split("-");
+  const key = t => String(t).normalize("NFKC").replace(/\s+/g, "");
+  const cast = l => S.people.filter(p => p.tabs.some(c => scenariosOf(c).some(x => x.date === l.date && key(l.title) && (key(x.name).startsWith(key(l.title)) || key(l.title).startsWith(key(x.name)))))).slice(0, 2);
+  const ends = year < ny || nm === "12" ? ["PL", "GM"].filter(k => y.last?.[k]?.title).map(k => {
+    const l = y.last[k], who = k === "PL" ? cast(l) : [];
+    return `<li class="${k === "PL" ? "epl" : "egm"}">${who.map(p => `<a href="${linkOf(p)}" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}<div><span>${k}卓納め　${md(l.date)}</span><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></li>`;
+  }) : [];
+  return `</div>
+  <section class="plays" aria-labelledby="playsh"><div class="wrap">
+    <h2 id="playsh"><b>${n}</b>卓、遊びました</h2>
+    <p class="key">${total.map(([x, c, l]) => `<span><i class="${c}"></i>${l} <b>${x}</b> ${pct(x)}</span>`).join("")}</p>
+    <ul class="sys">${rows.map((r, i) => `<li${r.n > 40 ? ` class="big"` : ""}><h3>${esc(r.name)}</h3><p><b>${r.n}</b>卓 ${pct(r.n)}</p><div class="boxes" aria-hidden="true">${boxes(r)}</div><p class="pg">${say(r)}</p></li>`).join("")}</ul>
+    <p class="how">1マスが1卓です。GMにはKP・DL・SKPも入ります。</p>
+  </div></section>
+  ${ends.length ? `<ul class="ends">${ends.join("")}</ul>` : ""}
+  <div class="wrap">`;
+}
 function render(){
   const {years} = yearStats();
   const keys = [...years.keys()].sort().reverse();
-  const want = (location.pathname.match(/\/year(\d{4})(?:\.html)?$/) || [])[1];
+  const want = (location.pathname.match(/\/year(\d{4})\/?$/) || [])[1];
   const year = years.has(want) ? want : keys[0];
   if (!year){ $("root").innerHTML = `<p class="empty">まだ記録がありません。</p>`; return; }
   const y = years.get(year), rank = rankOf(y);
@@ -310,20 +369,21 @@ function render(){
   document.title = `シザキカノトの${year}年`;
   $("root").innerHTML = `
   <header class="stage">
-    <nav class="years wrap" aria-label="年">${keys.map(k => `<a href="year${k}"${k === year ? ` aria-current="page"` : ""}>${k}</a>`).join("")}</nav>
+    <nav class="years wrap" aria-label="年">${keys.map(k => `<a href="year${k}/"${k === year ? ` aria-current="page"` : ""}>${k}</a>`).join("")}</nav>
     <h1>${year}<small>年のシザキカノトのTRPGキャラクター</small></h1>
     <div class="row back" id="back"></div><div class="row front" id="front"></div>
   </header>
   <div class="cap" id="cap" hidden></div>
-  <main class="wrap">
-    <p class="lead">${year}年は<b>${made.length}人</b>を新しく作り、<b>${rank.length}人</b>と継続でシナリオに行きました。</p>
+  <main><div class="wrap">
+    <p class="lead">${year}年は<b>${made.length}人</b>を新しく作り、<b>${rank.length}人</b>が継続でシナリオに行きました。</p>
+    ${playsHTML(year)}
     ${made.length ? `<h2>この年に作ったキャラクター</h2>
     <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b>${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li><a class="one${r.p.lost ? " lost" : ""}" href="${linkOf(r.p)}">${pic(r.p)}<span class="nm">${esc(r.p.name)}</span><span class="t">${esc(r.name)}</span></a></li>`).join("")}`).join("")}</ul>` : ""}
     ${rank.length ? `<h2>続けて遊んだキャラクター</h2>
     <ol class="cast">${rank.map(([p, l], i) => `<li class="${size(i)}${p.lost ? " lost" : ""}"><a href="${linkOf(p)}" tabindex="-1" aria-hidden="true">${pic(p)}</a><div><h3 class="who"><a href="${linkOf(p)}">${esc(p.name)}</a></h3><p class="times">この年に${l.length}回</p><ol class="log${l.length > 9 ? " long" : ""}">${l.map(r => `<li><span class="d">${md(r.date)}</span><span>${esc(r.name)}</span></li>`).join("")}</ol></div></li>`).join("")}</ol>` : ""}
     ${keys.length > 1 ? `<h2>ほかの年</h2>` : ""}
-  </main>
-  <ul class="others">${keys.filter(k => k !== year).map(k => `<li><a href="year${k}" style="--fld:${FLD[fldOf(k)]}"><b>${k}</b><span>${facesOf(years.get(k)).slice(0, 6).map(p => `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`).join("")}</span></a></li>`).join("")}</ul>
+  </div></main>
+  <ul class="others">${keys.filter(k => k !== year).map(k => `<li><a href="year${k}/" style="--fld:${FLD[fldOf(k)]}"><b>${k}</b><span>${facesOf(years.get(k)).slice(0, 6).map(p => `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`).join("")}</span></a></li>`).join("")}</ul>
   <p class="home"><a href="gallery.html">← キャラクター一覧へ</a></p>
   ${FOOT}`;
   photo(year, facesOf(y));
@@ -333,19 +393,33 @@ const FLD = ["#D98577", "#E0A23C", "#A79BD0", "#86AE8C", "#7CA9CB"];   // same o
 
 /* The group photo: full-length pictures only (much taller than wide), the most played in the middle of the
    front row. Shapes are only known once the pictures have loaded, so they are looked at first. */
+// A picture with a background of its own would stand there as a white board: its top corners tell, where the
+// site lets its pixels be read (いあきゃら).
+const readable = u => /^https:\/\/image\.iaproject\.app\//.test(u);
+function boxed(i){
+  try {
+    const c = document.createElement("canvas"); c.width = c.height = 32;
+    const g = c.getContext("2d"); g.drawImage(i, 0, 0, 32, 32);
+    return [0, 31].every(x => g.getImageData(x, 0, 1, 1).data[3] > 250);
+  } catch { return false; }
+}
+// The face, or another sheet's picture when only that one can be checked.
+const photoOf = p => readable(p.face.image) ? p.face.image : p.sheets.map(c => c.image).find(u => okImg(u) && readable(u)) || p.face.image;
 const shape = p => new Promise(ok => {
-  const i = new Image(); i.referrerPolicy = "no-referrer";
+  const i = new Image(); i.referrerPolicy = "no-referrer"; if (readable(photoOf(p))) i.crossOrigin = "anonymous";
   const t = setTimeout(() => ok(null), 4000);
-  i.onload = () => { clearTimeout(t); ok({p, r: i.naturalWidth / i.naturalHeight}); };
+  i.onload = () => { clearTimeout(t); ok(readable(photoOf(p)) && boxed(i) ? null : {p, r: i.naturalWidth / i.naturalHeight}); };
   i.onerror = () => { clearTimeout(t); ok(null); };
-  i.src = p.face.image;
+  i.src = photoOf(p);
 });
 let shown = "";
 async function photo(year, faces){
   shown = year;
   const isTall = s => s.r > .25 && s.r < .56;
   let seen = (await Promise.all(faces.slice(0, 18).map(shape))).filter(Boolean);
-  if (shown === year && seen.filter(isTall).length < 12) seen = seen.concat((await Promise.all(faces.slice(18, 34).map(shape))).filter(Boolean));
+  // Not enough for two rows: look further down the list (a year of mostly bust pictures, such as 2023).
+  for (let i = 18; shown === year && i < faces.length && seen.filter(isTall).length < (i < 34 ? 12 : 7); i += 16)
+    seen = seen.concat((await Promise.all(faces.slice(i, i + 16).map(shape))).filter(Boolean));
   if (shown !== year || !$("front")) return;
   const tall = seen.filter(isTall);
   lineup(tall.length > 2 ? tall : seen);
@@ -359,7 +433,7 @@ function lineup(list){
   const front = take(list, hf, w * .96), back = take(list.slice(front.length), hb, w * .86);
   const middle = l => l.reduce((o, s, i) => i % 2 ? [...o, s] : [s, ...o], []);   // the first in the middle, then right, left, …
   const F = middle(front), B = middle(back);
-  const fig = (s, i) => `<a class="fig${s.p.lost ? " lost" : ""}" href="${linkOf(s.p)}" tabindex="-1" aria-hidden="true" title="${esc(s.p.name)}" style="--i:${i};--ov:${-ov}px"><img src="${esc(s.p.face.image)}" alt="" referrerpolicy="no-referrer"></a>`;
+  const fig = (s, i) => `<a class="fig${s.p.lost ? " lost" : ""}" href="${linkOf(s.p)}" tabindex="-1" aria-hidden="true" title="${esc(s.p.name)}" style="--i:${i};--ov:${-ov}px"><img src="${esc(photoOf(s.p))}" alt="" referrerpolicy="no-referrer"${readable(photoOf(s.p)) ? ` crossorigin="anonymous"` : ""}></a>`;
   $("back").innerHTML = B.map(fig).join(""); $("front").innerHTML = F.map((s, i) => fig(s, i + 2)).join("");
   const names = l => l.map(s => `<a href="${linkOf(s.p)}">${esc(s.p.name)}</a>`).join("、");
   $("cap").hidden = false;
@@ -380,13 +454,13 @@ function reveal(){
       e.target.classList.add("in");
     }
   }, {rootMargin: "0px 0px -8% 0px"});
-  for (const el of document.querySelectorAll(".lead, h2, .wall > li, .cast > li, .others > li")){ el.classList.add("rv"); io.observe(el); }
+  for (const el of document.querySelectorAll(".lead, h2, .key, .sys > li, .ends > li, .wall > li, .cast > li, .others > li")){ el.classList.add("rv"); io.observe(el); }
 }
-const oldHash = () => { const y = (location.hash.match(/^#(\d{4})$/) || [])[1]; if (y) location.replace(`year${y}`); return !!y; };
+const oldHash = () => { const y = (location.hash.match(/^#(\d{4})$/) || [])[1]; if (y) location.replace(`year${y}/`); return !!y; };
 addEventListener("hashchange", oldHash);
 if (!oldHash())
 fetch("data.json", {cache: "no-cache"}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(d => { S.chars = d.chars || []; buildPeople(); render(); })
+  .then(d => { S.chars = d.chars || []; S.years = d.years || {}; buildPeople(); render(); })
   .catch(() => { $("root").innerHTML = `<p class="empty">キャラクターを読み込めませんでした。時間をおいて開き直してください。</p>`; });
 </script>
 <script>
