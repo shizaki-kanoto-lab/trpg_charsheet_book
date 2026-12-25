@@ -360,6 +360,10 @@ function playsHTML(year){
   rows.sort((a, b) => a.other - b.other || b.n - a.n || a.name.localeCompare(b.name, "ja"));
   const n = rows.reduce((s, r) => s + r.n, 0);
   if (!n) return "";
+  // Against the whole of the year before; a year still going on says up to when it counts.
+  const before = Object.values(S.years[year - 1]?.systems || {}).reduce((s, v) => s + Object.values(v).reduce((a, b) => a + b, 0), 0);
+  const [ty, tm, td] = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).split("-").map(Number);
+  const yoy = before ? `<span>前年比 <b>${Math.round(n / before * 100)}%</b> ${Number(year) === ty ? `${tm}/${td}時点、` : ""}${year - 1}年は${before}卓</span>` : "";
   const pct = x => x / n < .01 ? "1%未満" : `${Math.round(x / n * 100)}%`;
   const total = SIDES.map(([k, c, l]) => [rows.reduce((s, r) => s + r.v[k], 0), c, l]).filter(x => x[0]);
   const boxes = r => [...r.order].map((x, i) => `<i class="${{P: "pl", G: "gm"}[x] || "see"}" style="--k:${i}"></i>`).join("");
@@ -376,7 +380,7 @@ function playsHTML(year){
   return `</div>
   <section class="plays" aria-labelledby="playsh"><div class="wrap">
     <h2 id="playsh"><b>${n}</b>卓、遊びました</h2>
-    <p class="key">${total.map(([x, c, l]) => `<span><i class="${c}"></i>${l} <b>${x}</b> ${pct(x)}</span>`).join("")}</p>
+    <p class="key">${yoy}${total.map(([x, c, l]) => `<span><i class="${c}"></i>${l} <b>${x}</b> ${pct(x)}</span>`).join("")}</p>
     <ul class="sys">${rows.map((r, i) => `<li${r.n > 40 ? ` class="big"` : ""}><h3>${esc(r.name)}</h3><p><b>${r.n}</b>卓 ${pct(r.n)}</p><div class="boxes" aria-hidden="true">${boxes(r)}</div><p class="pg">${say(r)}</p></li>`).join("")}</ul>
     <p class="how">1マスが1卓で、左上から遊んだ順に並んでいます。GMにはKP・DL・SKPも入ります。</p>
     ${daysHTML(year, y.days)}
