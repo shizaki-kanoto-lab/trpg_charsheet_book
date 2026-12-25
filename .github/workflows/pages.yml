@@ -11,7 +11,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ["web/**", "tools/build-site.js", "extension/notion.js", "extension/gsheet.js", "extension/runs.js", ".github/workflows/pages.yml"]
+    paths: ["web/**", "tools/build-site.js", "tools/year-thumbs.js", "extension/notion.js", "extension/gsheet.js", "extension/runs.js", ".github/workflows/pages.yml"]
 
 permissions:
   contents: read
@@ -64,6 +64,11 @@ jobs:
               }
               console.log(`立ち絵 ${process.argv.length - 1}枚: ${Math.round(before / 1024)}KB → ${Math.round(after / 1024)}KB`);
             })();' "${files[@]}"
+      # The picture shown when a yearly page (year2025/) is shared. Never fails the build.
+      - name: 年ごとのサムネを撮る
+        timeout-minutes: 5
+        continue-on-error: true
+        run: node tools/year-thumbs.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

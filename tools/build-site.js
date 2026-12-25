@@ -494,9 +494,14 @@ async function main() {
   for (const f of ["favicon.svg", "banner.svg", "gallery.html", "year.html", "crowla-light.png", "crowla-dark.png", "og.jpg"]) fs.copyFileSync(path.join(ROOT, "web", f), path.join(OUT, f));
   // …/year2022/: one copy of year.html for each year with a 卓報告 date. Its links and files are those of the folder above.
   const yearPage = fs.readFileSync(path.join(ROOT, "web", "year.html"), "utf8");
+  // og/year2022.jpg: the picture when the page is shared, the common one until year-thumbs.js takes the group photo.
+  fs.mkdirSync(path.join(OUT, "og"), { recursive: true });
+  const latest = yearsOf(chars).sort().at(-1);
+  if (latest) fs.writeFileSync(path.join(OUT, "year.html"), sharedPicture(yearPage, latest));
   for (const y of yearsOf(chars)) {
+    fs.copyFileSync(path.join(ROOT, "web", "og.jpg"), path.join(OUT, "og", `year${y}.jpg`));
     fs.mkdirSync(path.join(OUT, `year${y}`), { recursive: true });
-    fs.writeFileSync(path.join(OUT, `year${y}`, "index.html"), yearPageFor(yearPage, y));
+    fs.writeFileSync(path.join(OUT, `year${y}`, "index.html"), sharedPicture(yearPageFor(yearPage, y), y));
   }
   const page = fs.readFileSync(path.join(ROOT, "web", "index.html"), "utf8");
   fs.writeFileSync(path.join(OUT, "index.html"),
@@ -508,5 +513,6 @@ const yearsOf = chars => [...new Set(chars.flatMap(c => Object.values(c.dates ||
 const yearPageFor = (html, y) => html.replaceAll("シザキカノトの一年", `シザキカノトの${y}年`).replace("trpg_charsheet_book/year.html\"", `trpg_charsheet_book/year${y}/"`)
   .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">');
 
+const sharedPicture = (html, y) => html.replace("trpg_charsheet_book/og.jpg\"", `trpg_charsheet_book/og/year${y}.jpg"`);
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-else module.exports = { takuYears, planDays, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
+else module.exports = { sharedPicture, takuYears, planDays, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
