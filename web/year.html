@@ -128,8 +128,8 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .others span{display:flex;height:100%;padding-right:max(8px,calc((100vw - 1200px)/2))}
 .others img{height:100%;width:clamp(74px,11vw,132px);object-fit:cover;object-position:50% 4%;transition:transform .5s cubic-bezier(.16,1,.3,1)}
 @media (hover:hover){.others a:hover img{transform:translateY(-4%) scale(1.06)}}
-.back{margin:56px 0 0;text-align:center;font-family:var(--f-mincho);font-weight:700}
-.back a{display:inline-block;padding:10px 14px;text-underline-offset:5px}
+.home{margin:56px 0 0;text-align:center;font-family:var(--f-mincho);font-weight:700}
+.home a{display:inline-block;padding:10px 14px;text-underline-offset:5px}
 .foot{margin-top:40px}
 .empty{text-align:center;color:var(--muted);padding:120px 20px}
 
@@ -319,7 +319,7 @@ function render(){
     ${keys.length > 1 ? `<h2>ほかの年</h2>` : ""}
   </main>
   <ul class="others">${keys.filter(k => k !== year).map(k => `<li><a href="#${k}" style="--fld:${FLD[fldOf(k)]}"><b>${k}</b><span>${facesOf(years.get(k)).slice(0, 6).map(p => `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`).join("")}</span></a></li>`).join("")}</ul>
-  <p class="back"><a href="gallery.html">← キャラクター一覧へ</a></p>
+  <p class="home"><a href="gallery.html">← キャラクター一覧へ</a></p>
   ${FOOT}`;
   photo(year, facesOf(y));
 }
