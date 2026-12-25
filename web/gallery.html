@@ -314,6 +314,7 @@ dialog.tl .grp{margin:18px 0 4px;font-size:.78rem;letter-spacing:.14em;color:var
 .yrcont .nm{font-family:var(--f-display);font-weight:700;overflow-wrap:anywhere}
 .yrcont .bar2{display:block;height:12px;border-radius:0 4px 4px 0;width:var(--w);background:var(--accent)}
 .yrcont .n{text-align:right}
+.yrcont .yrall{font-size:.82rem;color:var(--muted);margin-right:14px}
 .yrcont .prof-link{display:inline-block;margin:8px 0 4px;font-size:.82rem;color:var(--accent)}
 @media (max-width:520px){.yrnew li{grid-template-columns:3.2em minmax(0,1fr)}.yrnew .t{grid-column:2}.yrcont .hoitem summary{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 2.6em 14px;gap:10px}}
 .foot{text-align:center;color:var(--muted);font-family:var(--f-latin);letter-spacing:.2em;font-size:.85rem;padding:20px 16px 40px}
@@ -855,8 +856,9 @@ function renderHo(){
 }
 
 /* ---------- 年ごとの集計 (#year, #year/2025): characters made, and scenarios each went on to ----------
-   A character counts as made in the year of their first dated scenario, whatever the system; every later
-   scenario is a 継続 in its own year. Counted as on the HO page: a scenario on two sheets of one character
+   A character counts as made in the year of their first dated scenario, whatever the system. 継続 lists the
+   characters who went to a second or later scenario in the year, each with every scenario of that year, the
+   first one included (two scenarios in the year they were made = 2回). Counted as on the HO page: a scenario on two sheets of one character
    is one, and so is a series (dated by its first episode). Undated runs can't be placed and are listed apart. */
 const YR_S = {tab: "new", noteOpen: false};
 document.addEventListener("toggle", e => { if (e.target.matches?.("[data-yrnote]")) YR_S.noteOpen = e.target.open; }, true);
@@ -875,9 +877,10 @@ function yearStats(){
     dated.forEach((r, i) => {
       const y = at(r.date);
       if (!i) y.made.push({p, ...r});
-      else y.cont.set(p, [...(y.cont.get(p) || []), r]);
+      y.cont.set(p, [...(y.cont.get(p) || []), {...r, first: !i, all: dated.length}]);
     });
   }
+  for (const y of years.values()) for (const [p, l] of y.cont) if (l.every(r => r.first)) y.cont.delete(p);
   return {years, undated};
 }
 function renderYear(){
@@ -889,7 +892,7 @@ function renderYear(){
   const kana = (a, b) => (a.ruby||a.name).localeCompare(b.ruby||b.name, "ja");
   made.sort((a, b) => a.date.localeCompare(b.date) || kana(a.p, b.p));
   const rank = [...cont].sort((a, b) => b[1].length - a[1].length || kana(a[0], b[0]));
-  const runs = rank.reduce((n, [, l]) => n + l.length, 0), max = rank[0]?.[1].length || 1;
+  const max = rank[0]?.[1].length || 1;
   const md = d => esc(d.slice(5).split("-").map(Number).join("/"));
   const lost = p => p.lost ? `<span class="lostx" role="img" aria-label="ロスト" title="ロスト">❌</span>` : "";
   const link = p => `#/${encodeURIComponent(p.key)}`;
@@ -904,8 +907,9 @@ function renderYear(){
     <aside class="honote" aria-label="数え方について">
       <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="6" r="1.1" fill="currentColor"/><path d="M10 9v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <details data-yrnote${YR_S.noteOpen ? " open" : ""}>
-        <summary>最初に遊んだシナリオの年を「新しく作った年」、2本目からを「継続」として数えています。<span class="more">くわしく</span></summary>
+        <summary>最初に遊んだシナリオの年を「新しく作った年」とし、2本目以降に行ったキャラを「継続」に出しています。<span class="more">くわしく</span></summary>
         <ul>
+          <li>継続の回数は、その年に遊んだシナリオの数です。最初の1本がその年なら、それも入れます。</li>
           <li>システムが違っても、同じキャラなら続けて数えます。</li>
           <li>同じキャラが同じシナリオを複数のシートに持っているときは1回で数えます。</li>
           <li>キャンペーンで話数ごとに分かれたシナリオは、1話目の日付で1回と数えます。</li>
@@ -917,13 +921,13 @@ function renderYear(){
       ${keys.map(k => `<a href="#year/${k}"${k === year ? ` aria-current="page"` : ""}>${k}年</a>`).join("")}
     </nav>
     <div class="hoaxis" role="group" aria-label="見るもの">
-      <button type="button" data-ytab="new" aria-pressed="${isNew}">新しく作った<b>${made.length}</b>人</button><button type="button" data-ytab="cont" aria-pressed="${!isNew}">継続<b>${runs}</b>回</button>
+      <button type="button" data-ytab="new" aria-pressed="${isNew}">新しく作った<b>${made.length}</b>人</button><button type="button" data-ytab="cont" aria-pressed="${!isNew}">継続<b>${rank.length}</b>人</button>
     </div>
     ${isNew ? `<div class="hocard">
       <h2>${esc(year)}年に新しく作ったキャラクター</h2>
       ${made.length ? `<ul class="horuns yrnew">${made.map(r => `<li${r.p.lost ? ` class="is-lost"` : ""}><span class="d">${md(r.date)}</span><span class="who">${lost(r.p)}<a href="${link(r.p)}">${esc(r.p.name)}</a></span><span class="t">${esc(r.name)}</span></li>`).join("")}</ul>` : `<p class="none">この年に新しく作ったキャラクターはいません。</p>`}
     </div>` : rank.length ? `<div class="hoacc yrcont">${rank.map(([p, l]) => `<details class="hoitem"><summary><span class="nm">${lost(p)}${esc(p.name)}</span><span aria-hidden="true"><i class="bar2" style="--w:${l.length/max*100}%"></i></span><span class="n">${l.length}回</span><span class="chev" aria-hidden="true"></span></summary>
-        <div class="hobody"><ul class="horuns yrruns">${l.map(r => `<li><span class="d">${md(r.date)}</span><span class="t">${esc(r.name)}</span></li>`).join("")}</ul><a class="prof-link" href="${link(p)}">${esc(p.name)}のページへ →</a></div></details>`).join("")}</div>`
+        <div class="hobody"><ul class="horuns yrruns">${l.map(r => `<li><span class="d">${md(r.date)}</span><span class="t">${esc(r.name)}${r.first ? `<span class="role">初回</span>` : ""}</span></li>`).join("")}</ul>${l[0].all > l.length ? `<span class="yrall">全部の年を合わせて ${l[0].all}回</span>` : ""}<a class="prof-link" href="${link(p)}">${esc(p.name)}のページへ →</a></div></details>`).join("")}</div>`
       : `<p class="none">この年の継続はありません。</p>`}
   </section>
   <a class="back" href="#">← キャラクター一覧へ</a>
