@@ -46,7 +46,7 @@ async function notionRequest(token, path, body, method) {
   }
 }
 
-// The sheets already in the database, by source URL: url -> { id, scenarios }.
+// The sheets already in the database, by source URL: url -> { id, name, scenarios }.
 // A sheet is "new" when its URL is not in this map.
 async function notionExistingUrls(token, db) {
   const urls = new Map();
@@ -56,7 +56,8 @@ async function notionExistingUrls(token, db) {
     for (const page of r.results) {
       const u = page.properties?.["元シート"]?.url;
       const text = (page.properties?.["シナリオ"]?.rich_text || []).map(t => t.plain_text ?? t.text?.content ?? "").join("");
-      if (u) urls.set(u, { id: page.id, scenarios: text.split("\n").map(l => l.trim()).filter(Boolean) });
+      const name = (page.properties?.["名前"]?.title || []).map(t => t.plain_text ?? t.text?.content ?? "").join("");
+      if (u) urls.set(u, { id: page.id, name, scenarios: text.split("\n").map(l => l.trim()).filter(Boolean) });
     }
     cursor = r.has_more ? r.next_cursor : null;
   } while (cursor);
@@ -80,25 +81,10 @@ const notionScenarioKey = t => String(t).normalize("NFKC").toLowerCase()
   .replace(/ヴ[ァィェォ]?/g, m => ({ ヴァ: "バ", ヴィ: "ビ", ヴェ: "ベ", ヴォ: "ボ" })[m] || "ブ")
   .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60))
   .replace(/[\s「」『』【】\[\]"'“”・:：;；\-－―~〜、。,.!！?？…‥♪☆★]+/g, "");
-function notionEditDistance(a, b) {
-  if (Math.abs(a.length - b.length) > 2) return 3;
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const cur = [i];
-    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    prev = cur;
-  }
-  return prev[b.length];
-}
-// Same scenario: the names (without the HO) match, or differ by a typo (one letter in names of
-// 5 or more, two in 12 or more). Names that differ only in numbers are different episodes.
+// Same scenario: the names (without the HO) match. A one-letter difference is another name, not a typo.
 function notionSameScenario(a, b) {
   const x = notionScenarioKey(notionSplitHo(a)[0]), y = notionScenarioKey(notionSplitHo(b)[0]);
-  if (!x || !y) return false;
-  if (x === y) return true;
-  if (x.replace(/\d+/g, "") === y.replace(/\d+/g, "")) return false;
-  const n = Math.min(x.length, y.length);
-  return n >= 5 && notionEditDistance(x, y) <= (n >= 12 ? 2 : 1);
+  return !!x && x === y;
 }
 // Two HOs agree when either is missing or one starts with the other ("HO1" and "HO1生還").
 function notionSameHo(a, b) {
@@ -228,6 +214,25 @@ function notionScenarios(r) {
   return notionMergeScenarios(clean(r.tags), clean(r.passed));
 }
 
+// A sheet already in the sheet book, brought up to date with its source: { lines, copied }.
+// いあきゃら tags are copied along when a 6版 sheet is made into a 7版 one, so on a sheet with no
+// 通過シナリオ a tag may name a scenario only the other sheet played (命盟HO2 on 猪口 遼汰's 7版 sheet).
+// Such a line is not added when another sheet of the same character (others: { url, name, lines }) has
+// that scenario; it comes back in copied. Lines already in the シナリオ欄 stay: both sheets may have played it.
+const notionPersonKey = name => String(name || "").normalize("NFKC").replace(/\([^()]*\)\s*$/, "").replace(/[\s・]+/g, "").toLowerCase();
+function notionUpdateScenarios(have, record, others) {
+  const add = notionScenarios(record), copied = [];
+  const key = notionPersonKey(record.name);
+  const theirs = record.site === "いあきゃら" && key && !(record.passed || []).length
+    ? others.filter(o => o.url !== record.url && notionPersonKey(o.name) === key).flatMap(o => o.lines) : [];
+  const keep = add.filter(t => {
+    if (have.some(h => notionSameScenario(h, t)) || !theirs.some(o => notionSameScenario(o, t))) return true;
+    copied.push(t);
+    return false;
+  });
+  return { lines: notionMergeScenarios(have, keep), copied };
+}
+
 // 名前 and ふりがな as the sheet book keeps them. A reading written after the name moves to ふりがな:
 // "目白 織辺（めじろ おりべ）" -> 目白 織辺 / めじろ おりべ. An English name written after the katakana one
 // becomes the name, and the katakana its ふりがな: "アーサー・L・エバンス（Arthur Lestrade Evans）" ->
@@ -348,9 +353,10 @@ async function notionAddNew(token, db, records, onProgress = () => {}) {
   const existing = await notionExistingUrls(token, db);
   const fresh = records.filter(r => !r.url || !existing.has(r.url));
   const result = { total: records.length, skipped: records.length - fresh.length, added: 0, updated: 0, failed: [], stopped: null };
+  const others = [...existing].map(([url, p]) => ({ url, name: p.name, lines: p.scenarios }));
   for (const record of records.filter(r => r.url && existing.has(r.url))) {
     const page = existing.get(record.url);
-    const merged = notionMergeScenarios(page.scenarios, notionScenarios(record));   // what is in Notion wins
+    const merged = notionUpdateScenarios(page.scenarios, record, others).lines;   // what is in Notion wins
     if (merged.join("\n") === page.scenarios.join("\n")) continue;
     try {
       await notionRequest(token, `/pages/${page.id}`, { properties: { "シナリオ": { rich_text: notionRich(merged.join("\n")) } } }, "PATCH");
@@ -376,5 +382,5 @@ async function notionAddNew(token, db, records, onProgress = () => {}) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { notionNameRuby, NOTION_DEFAULT_DB, NOTION_GAP_MS, NOTION_META_TAG, notionCleanTag, notionRequest, notionSleep, notionDbId, notionExistingUrls, notionMergeScenarios, notionScenarios, notionScenarioWithHo, notionSoloSplit, notionScenarioKey, notionSplitHo, notionSameScenario, notionSameHo, notionRich, notionRecordFromItem, notionRecordFromDoc, notionProperties, notionBlocks, notionAddNew };
+  module.exports = { notionNameRuby, NOTION_DEFAULT_DB, NOTION_GAP_MS, NOTION_META_TAG, notionCleanTag, notionRequest, notionSleep, notionDbId, notionExistingUrls, notionMergeScenarios, notionUpdateScenarios, notionScenarios, notionScenarioWithHo, notionSoloSplit, notionScenarioKey, notionSplitHo, notionSameScenario, notionSameHo, notionRich, notionRecordFromItem, notionRecordFromDoc, notionProperties, notionBlocks, notionAddNew };
 }

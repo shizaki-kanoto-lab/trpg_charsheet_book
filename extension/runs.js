@@ -6,7 +6,7 @@
 if (typeof module !== "undefined" && typeof notionRequest === "undefined") {
   // Node: bring notion.js's helpers into this file's scope.
   // eslint-disable-next-line no-global-assign
-  ({ NOTION_GAP_MS, notionRequest, notionSleep, notionSplitHo, notionScenarioKey, notionSameScenario, notionSameHo, notionMergeScenarios, notionScenarios, notionRich } = require("./notion.js"));
+  ({ NOTION_GAP_MS, notionRequest, notionSleep, notionSplitHo, notionScenarioKey, notionSameScenario, notionSameHo, notionUpdateScenarios, notionRich } = require("./notion.js"));
 }
 
 const RUNS_DB = "ad4ce7ad957d4f28ab6a94f427beec56";
@@ -286,20 +286,22 @@ async function runsApplyRefresh(token, changes, onEach) {
 //   add      通過記録 pages to make (those that tie to 卓報告); unlinked: lines that tie to none
 //   refresh  pages already there to bring up to date (as runsPlanRefresh)
 //   missing  records not in the sheet book yet
+//   copied   scenario tags left out as copied from the character's other sheet (see notionUpdateScenarios)
 async function runsPlanUpdate(token, sheetDb, records, soloOf = {}) {
   const data = await runsLoad(token, sheetDb);
-  const sheets = [], missing = [];
+  const sheets = [], missing = [], copied = [];
   for (const rec of records) {
     const s = rec.url && data.sheets.find(x => x.url === rec.url);
     if (!s) { missing.push(rec.name); continue; }
-    const lines = notionMergeScenarios(s.lines, notionScenarios(rec));
+    const { lines, copied: left } = notionUpdateScenarios(s.lines, rec, data.sheets);
+    copied.push(...left.map(t => `${s.name}（${s.system}）：${t}`));
     if (lines.join("\n") === s.lines.join("\n")) continue;
     sheets.push({ id: s.id, label: `${s.name}（${s.system}）`, lines, what: lines.filter(l => !s.lines.includes(l)) });
     s.lines = lines;   // the 通過記録 below is planned from the シナリオ欄 as it will be
   }
   const want = new Set(records.map(r => r.url).filter(Boolean));
   const idx = runsIndex(data, soloOf);
-  return { sheets, missing, ...runsPlanAdd(data, idx, want), refresh: runsRefreshChanges(data, idx, want) };
+  return { sheets, missing, copied, ...runsPlanAdd(data, idx, want), refresh: runsRefreshChanges(data, idx, want) };
 }
 async function runsApplyUpdate(token, plan, onEach = () => {}) {
   const total = plan.sheets.length + plan.add.length + plan.refresh.length;
