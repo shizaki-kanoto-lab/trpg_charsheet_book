@@ -161,6 +161,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .log{list-style:none;margin:0;padding:0;font-size:.82rem;line-height:1.5}
 .b .log{font-size:.88rem}.a .log{font-size:.95rem}
 .log li{display:grid;grid-template-columns:3.1em 1fr;gap:4px;padding:5px 0;border-top:1px solid var(--line);break-inside:avoid;overflow-wrap:anywhere}
+.log .eps{grid-column:1/-1;list-style:none;margin:0;padding:0}.log .eps li{border-top:0;padding:2px 0}
 .log .d{color:var(--muted);font-variant-numeric:tabular-nums}
 .a .log.long{columns:2;column-gap:26px;font-size:.86rem}
 .rest{display:contents}
@@ -434,7 +435,9 @@ function render(){
     ${made.length ? `<h2>この年に作ったキャラクター</h2>
     <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b>${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li><a class="one${lostIn(r.p, year) ? " lost" : ""}" data-fan="${esc(r.p.key)}" href="${linkOf(r.p)}" target="_blank" rel="noopener">${pic(r.p, year)}<span class="nm">${esc(r.p.name)}</span><span class="t">${esc(r.name)}</span></a></li>`).join("")}`).join("")}</ul>` : ""}
     ${rank.length ? `<h2>続けて遊んだキャラクター</h2>
-    <ol class="cast">${rank.map(([p, l], i) => `<li class="${size(i)}${lostIn(p, year) ? " lost" : ""}"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}" tabindex="-1" aria-hidden="true">${pic(p, year)}</a><div><h3 class="who"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}">${esc(p.name)}</a></h3><p class="times">この年に${l.length}回</p><ol class="log${l.length > 9 ? " long" : ""}">${l.map(r => `<li><span class="d">${md(r.date)}</span><span>${esc(r.name)}</span></li>`).join("")}</ol></div></li>`).join("")}</ol>` : ""}
+    <ol class="cast">${rank.map(([p, l], i) => `<li class="${size(i)}${lostIn(p, year) ? " lost" : ""}"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}" tabindex="-1" aria-hidden="true">${pic(p, year)}</a><div><h3 class="who"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}">${esc(p.name)}</a></h3><p class="times">この年に${l.length}回</p><ol class="log${l.length > 9 ? " long" : ""}">${l.map(r => { const eps = episodesOf(p, r.name, year); return eps.length > 1
+      ? `<li><span class="d"></span><span>${esc(r.name)}</span><ol class="eps">${eps.map(e => `<li><span class="d">${md(e.date)}</span><span>${esc(e.ep)}</span></li>`).join("")}</ol></li>`
+      : `<li><span class="d">${md(r.date)}</span><span>${esc(r.name)}</span></li>`; }).join("")}</ol></div></li>`).join("")}</ol>` : ""}
     ${keys.length > 1 ? `<h2>ほかの年</h2>` : ""}
   </div></main>
   <ul class="others">${keys.filter(k => k !== year).map(k => `<li><a href="year${k}/" style="--fld:${FLD[fldOf(k)]}"><b>${k}</b><span>${facesOf(years.get(k), k).slice(0, 6).map(p => `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`).join("")}</span></a></li>`).join("")}</ul>
@@ -449,15 +452,18 @@ const FLD = ["#D98577", "#E0A23C", "#A79BD0", "#86AE8C", "#7CA9CB"];   // same o
 /* Pointing at a character fans out the sessions they played that year around them: the 卓報告's cover, or the
    scenario's name where there is none. Only for a mouse (or the keyboard); a tap goes to the character. */
 let FAN = new Map();
-// Series whose episodes are scenarios of their own: a card for each episode, not one for the series.
+// Series whose episodes are scenarios of their own: a card and a date for each episode, not one for the series.
 const BY_EPISODE = new Set(["帝都大混沌遊戯", "ヤドリギあやかし探偵社", "奇々怪々同好会"]);
+// The episodes of such a series that `p` played in `year`, by date: [{name, ep: its name without the series', date}].
+function episodesOf(p, series, year){
+  if (!BY_EPISODE.has(series)) return [];
+  const seen = new Set();
+  return p.sheets.flatMap(scenariosOf).filter(x => x.series === series && x.date.startsWith(year) && !seen.has(x.name) && seen.add(x.name))
+    .map(x => ({name: x.name, ep: x.name.startsWith(series) ? x.name.slice(series.length).trim() || x.name : x.name, date: x.date})).sort((a, b) => a.date.localeCompare(b.date));
+}
 function fanData(y, year){
   FAN = new Map();
-  const add = (p, l) => FAN.set(p.key, l.flatMap(r => {
-    if (!BY_EPISODE.has(r.name)) return [r];
-    const seen = new Set();
-    return p.sheets.flatMap(scenariosOf).filter(x => x.series === r.name && x.date.startsWith(year) && !seen.has(x.name) && seen.add(x.name)).map(x => ({name: x.name, date: x.date}));
-  }).sort((a, b) => a.date.localeCompare(b.date)).map(r => {
+  const add = (p, l) => FAN.set(p.key, l.flatMap(r => { const eps = episodesOf(p, r.name, year); return eps.length ? eps : [r]; }).sort((a, b) => a.date.localeCompare(b.date)).map(r => {
     // Only the scenario's own picture: another one played the same day must not stand in for it.
     const near = p.sheets.flatMap(c => Object.entries(c.covers || {}).map(([t, src]) => ({src, day: c.dates?.[t] === r.date, name: scenariosOf({tags: [t]})[0]?.name, series: c.series?.[t]})))
       .filter(x => x.name === r.name || x.series === r.name);

@@ -314,6 +314,9 @@ dialog.tl .grp{margin:18px 0 4px;font-size:.78rem;letter-spacing:.14em;color:var
 .hoaxis button b{font-family:var(--f-mono);margin-left:8px;font-size:1.05rem}
 .yrnew li{grid-template-columns:3.2em minmax(0,1fr) minmax(0,1.3fr)}
 .yrruns li{grid-template-columns:3.2em minmax(0,1fr)}
+.yrruns .eps{grid-column:1/-1;list-style:none;margin:0;padding:0}
+.yrruns .eps li{border-bottom:0;padding:3px 0}
+.yrruns .eps .t{color:var(--muted)}
 .yrnew .d,.yrruns .d{font-family:var(--f-mono);font-size:.9rem;color:var(--muted)}
 .yrnew .who{white-space:normal;overflow-wrap:anywhere;font-family:var(--f-display);font-weight:700}
 .yrnew .t{font-size:.9rem;color:var(--muted)}
@@ -920,6 +923,15 @@ function takuHTML(year){
       <button type="button" class="takucopy" data-takucopy>テキストをコピー</button><span class="takudone" role="status"></span>
       ${unset.length ? `<p class="sub">卓報告の「PL/GM」が空なので数えていない卓：${unset.map(esc).join("、")}</p>` : ""}</div>` : "";
 }
+// Series whose episodes are scenarios of their own: a date for each episode, not one for the series.
+const BY_EPISODE = new Set(["帝都大混沌遊戯", "ヤドリギあやかし探偵社", "奇々怪々同好会"]);
+// The episodes of such a series that `p` played in `year`, by date: [{name, ep: its name without the series', date}].
+function episodesOf(p, series, year){
+  if (!BY_EPISODE.has(series)) return [];
+  const seen = new Set();
+  return p.sheets.flatMap(scenariosOf).filter(x => x.series === series && x.date.startsWith(year) && !seen.has(x.name) && seen.add(x.name))
+    .map(x => ({name: x.name, ep: x.name.startsWith(series) ? x.name.slice(series.length).trim() || x.name : x.name, date: x.date})).sort((a, b) => a.date.localeCompare(b.date));
+}
 function renderYear(){
   const {years, undated} = yearStats();
   const keys = [...years.keys()].sort().reverse();
@@ -968,7 +980,9 @@ function renderYear(){
       <h2>${esc(year)}年に新しく作ったキャラクター</h2>
       ${made.length ? `<ul class="horuns yrnew">${made.map(r => `<li${lostIn(r.p) ? ` class="is-lost"` : ""}><span class="d">${md(r.date)}</span><span class="who">${lost(r.p)}<a href="${link(r.p)}">${esc(r.p.name)}</a></span><span class="t">${esc(r.name)}</span></li>`).join("")}</ul>` : `<p class="none">この年に新しく作ったキャラクターはいません。</p>`}
     </div>` : rank.length ? `<div class="hoacc yrcont">${rank.map(([p, l]) => `<details class="hoitem"><summary><span class="nm">${lost(p)}${esc(p.name)}</span><span aria-hidden="true"><i class="bar2" style="--w:${l.length/max*100}%"></i></span><span class="n">${l.length}回</span><span class="chev" aria-hidden="true"></span></summary>
-        <div class="hobody"><ul class="horuns yrruns">${l.map(r => `<li><span class="d">${md(r.date)}</span><span class="t">${esc(r.name)}${r.first ? `<span class="role">初回</span>` : ""}</span></li>`).join("")}</ul>${l[0].all > l.length ? `<span class="yrall">全部の年を合わせて ${l[0].all}回</span>` : ""}<a class="prof-link" href="${link(p)}">${esc(p.name)}のページへ →</a></div></details>`).join("")}</div>`
+        <div class="hobody"><ul class="horuns yrruns">${l.map(r => { const eps = episodesOf(p, r.name, year), t = `<span class="t">${esc(r.name)}${r.first ? `<span class="role">初回</span>` : ""}</span>`; return eps.length > 1
+      ? `<li><span class="d"></span>${t}<ul class="eps">${eps.map(e => `<li><span class="d">${md(e.date)}</span><span class="t">${esc(e.ep)}</span></li>`).join("")}</ul></li>`
+      : `<li><span class="d">${md(r.date)}</span>${t}</li>`; }).join("")}</ul>${l[0].all > l.length ? `<span class="yrall">全部の年を合わせて ${l[0].all}回</span>` : ""}<a class="prof-link" href="${link(p)}">${esc(p.name)}のページへ →</a></div></details>`).join("")}</div>`
       : `<p class="none">この年の継続はありません。</p>`}
   </section>
   <a class="back" href="#">← キャラクター一覧へ</a>
