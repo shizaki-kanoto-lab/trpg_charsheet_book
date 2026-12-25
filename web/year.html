@@ -140,7 +140,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transition:transform .6s cubic-bezier(.16,1,.3,1)}
 .pic .ini{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-mincho);font-weight:800;font-size:4rem;color:rgb(26 26 34 / .45)}
 .lost .pic img{filter:grayscale(1)}
-.lostb{position:absolute;left:0;top:10px;background:#96202f;color:#fff;font-size:.72rem;font-weight:700;letter-spacing:.06em;padding:2px 9px}
+.lostb{font-style:normal;position:absolute;left:0;top:10px;background:#96202f;color:#fff;font-size:.72rem;font-weight:700;letter-spacing:.06em;padding:2px 9px}
 .one{display:block;text-decoration:none}.one .pic{aspect-ratio:3/4}
 .one .nm,.who{font-family:var(--f-mincho);font-weight:700}
 .one .nm{display:block;font-size:1.02rem;line-height:1.4;margin-top:8px}
@@ -334,16 +334,19 @@ const fldOf = y => ((Number(y) - YEAR0) % 5 + 5) % 5;
 const md = d => d.slice(5).split("-").map(Number).join("/");
 const linkOf = p => `gallery.html#/${encodeURIComponent(p.key)}`;
 const kana = (a, b) => (a.ruby || a.name).localeCompare(b.ruby || b.name, "ja");
-const pic = p => `<span class="pic"><span class="ini" aria-hidden="true">${esc([...p.name][0] || "？")}</span>${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.previousElementSibling?.remove()" onerror="imgRetry(this)">` : ""}${p.lost ? `<span class="lostb">ロスト</span>` : ""}</span>`;
+const pic = (p, year) => `<span class="pic"><span class="ini" aria-hidden="true">${esc([...p.name][0] || "？")}</span>${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.previousElementSibling?.remove()" onerror="imgRetry(this)">` : ""}${lostIn(p, year) ? `<span class="lostb">ロスト</span>` : ""}</span>`;
 // The year's characters, the most played first; then those made in the year.
 const rankOf = y => [...y.cont].sort((a, b) => b[1].length - a[1].length || kana(a[0], b[0]));
-const facesOf = y => [...new Set([...rankOf(y).map(r => r[0]), ...y.made.map(r => r.p)])].filter(p => okImg(p.face.image) && !p.lost);
+const facesOf = (y, year) => [...new Set([...rankOf(y).map(r => r[0]), ...y.made.map(r => r.p)])].filter(p => okImg(p.face.image) && !lostIn(p, year));
 
-/* Those lost in the year (the last scenario they played is in it), in that order: they stand in the
-   group photo too, in grey. */
-const lostOf = year => S.people.filter(p => p.lost && okImg(p.face.image))
-  .map(p => ({p, last: p.sheets.flatMap(scenariosOf).map(x => x.date).filter(Boolean).sort().at(-1) || ""}))
-  .filter(x => x.last.startsWith(year)).sort((a, b) => a.last.localeCompare(b.last)).map(x => x.p);
+/* A lost sheet was lost in the last scenario it played. Someone is shown as lost only in that year: in the years
+   before, they were alive. */
+const lossesOf = p => p.sheets.filter(isLost).map(c => scenariosOf(c).filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date)).at(-1)).filter(Boolean);
+const lastDay = p => p.sheets.flatMap(scenariosOf).map(x => x.date).filter(Boolean).sort().at(-1) || "";
+const lostIn = (p, year) => p.lost && lastDay(p).startsWith(year);
+// Those lost in the year, in that order: they stand in the group photo too, in grey.
+const lostOf = year => S.people.filter(p => okImg(p.face.image) && lostIn(p, year)).sort((a, b) => lastDay(a).localeCompare(lastDay(b)));
+
 /* The year's sessions (卓報告) as one square each, by system and in the order played: light as PL, dark as GM, an outline for 見学.
    Then the last session of the year on each side, with the characters who played it. */
 const TAKU_SYS = {CoC:"クトゥルフ神話TRPG", emoklore:"エモクロアTRPG", dx3rd:"ダブルクロス", gaiacare:"ガイアケアTRPG", "マダミス":"マーダーミステリー", "トーキョーNOVA":"トーキョーN◎VA", "他システム":"そのほか"};
@@ -423,16 +426,16 @@ function render(){
     <p class="lead">${bare ? `${year}年は<b>${Object.keys(S.years[year].days || {}).length}日</b>で<b>${takus}卓</b>を遊びました。` : `${year}年は<b>${made.length}人</b>を新しく作り、<b>${rank.length}人</b>が継続でシナリオに行きました。`}</p>
     ${playsHTML(year)}
     ${made.length ? `<h2>この年に作ったキャラクター</h2>
-    <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b>${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li><a class="one${r.p.lost ? " lost" : ""}" data-fan="${esc(r.p.key)}" href="${linkOf(r.p)}" target="_blank" rel="noopener">${pic(r.p)}<span class="nm">${esc(r.p.name)}</span><span class="t">${esc(r.name)}</span></a></li>`).join("")}`).join("")}</ul>` : ""}
+    <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b>${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li><a class="one${lostIn(r.p, year) ? " lost" : ""}" data-fan="${esc(r.p.key)}" href="${linkOf(r.p)}" target="_blank" rel="noopener">${pic(r.p, year)}<span class="nm">${esc(r.p.name)}</span><span class="t">${esc(r.name)}</span></a></li>`).join("")}`).join("")}</ul>` : ""}
     ${rank.length ? `<h2>続けて遊んだキャラクター</h2>
-    <ol class="cast">${rank.map(([p, l], i) => `<li class="${size(i)}${p.lost ? " lost" : ""}"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}" tabindex="-1" aria-hidden="true">${pic(p)}</a><div><h3 class="who"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}">${esc(p.name)}</a></h3><p class="times">この年に${l.length}回</p><ol class="log${l.length > 9 ? " long" : ""}">${l.map(r => `<li><span class="d">${md(r.date)}</span><span>${esc(r.name)}</span></li>`).join("")}</ol></div></li>`).join("")}</ol>` : ""}
+    <ol class="cast">${rank.map(([p, l], i) => `<li class="${size(i)}${lostIn(p, year) ? " lost" : ""}"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}" tabindex="-1" aria-hidden="true">${pic(p, year)}</a><div><h3 class="who"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}">${esc(p.name)}</a></h3><p class="times">この年に${l.length}回</p><ol class="log${l.length > 9 ? " long" : ""}">${l.map(r => `<li><span class="d">${md(r.date)}</span><span>${esc(r.name)}</span></li>`).join("")}</ol></div></li>`).join("")}</ol>` : ""}
     ${keys.length > 1 ? `<h2>ほかの年</h2>` : ""}
   </div></main>
-  <ul class="others">${keys.filter(k => k !== year).map(k => `<li><a href="year${k}/" style="--fld:${FLD[fldOf(k)]}"><b>${k}</b><span>${facesOf(years.get(k)).slice(0, 6).map(p => `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`).join("")}</span></a></li>`).join("")}</ul>
+  <ul class="others">${keys.filter(k => k !== year).map(k => `<li><a href="year${k}/" style="--fld:${FLD[fldOf(k)]}"><b>${k}</b><span>${facesOf(years.get(k), k).slice(0, 6).map(p => `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`).join("")}</span></a></li>`).join("")}</ul>
   <p class="home"><a href="gallery.html">← キャラクター一覧へ</a></p>
   ${FOOT}`;
   fanData(y, year);
-  if (!bare) photo(year, facesOf(y));
+  if (!bare) photo(year, facesOf(y, year));
   reveal();
 }
 const FLD = ["#D98577", "#E0A23C", "#A79BD0", "#86AE8C", "#7CA9CB"];   // same order as body[data-y]
@@ -446,7 +449,7 @@ function fanData(y, year){
     // Only the scenario's own picture: another one played the same day must not stand in for it.
     const near = p.sheets.flatMap(c => Object.entries(c.covers || {}).map(([t, src]) => ({src, day: c.dates?.[t] === r.date, name: scenariosOf({tags: [t]})[0]?.name, series: c.series?.[t]})))
       .filter(x => x.name === r.name || x.series === r.name);
-    return {name: r.name, src: (near.find(x => x.day) || near[0])?.src || ""};
+    return {name: r.name, src: (near.find(x => x.day) || near[0])?.src || "", lost: lossesOf(p).some(x => titleOf(x) === r.name && x.date.startsWith(year))};
   }));
   for (const r of y.made) add(r.p, [r]);
   for (const [p, l] of y.cont) add(p, l);
@@ -460,7 +463,9 @@ function fanOut(el){
   const all = FAN.get(el.dataset.fan) || [], from = (el.querySelector("img, .pic") || el.closest("li")?.querySelector(".pic"));
   if (!all.length || !from) return;
   const box = (from.closest(".pic") || from).getBoundingClientRect(), W = document.documentElement.clientWidth, H = innerHeight;
-  const list = all.length > 9 ? [...all.slice(0, 8), {more: all.length - 8}] : all;
+  // The session they were lost in is always among the cards.
+  const few = all.slice(0, 8), end = all.slice(8).find(s => s.lost); if (end) few[7] = end;
+  const list = all.length > 9 ? [...few, {more: all.length - 8}] : all;
   const cw = Math.min(190, W * .2), ch = cw * 9 / 16, cx = box.left + box.width / 2, cy = box.top + box.height * .38;
   const rx = box.width / 2 + cw * .42, ry = box.height * .38 + ch * .4, step = list.length > 1 ? Math.min(48, 210 / (list.length - 1)) : 0;
   const keep = (v, half, max) => Math.max(half + 8, Math.min(max - half - 8, v));
@@ -469,7 +474,7 @@ function fanOut(el){
   fan.innerHTML = list.map((s, i) => {
     const deg = (i - (list.length - 1) / 2) * step, a = deg * Math.PI / 180;
     const x = keep(cx + Math.sin(a) * rx, cw / 2, W), y = keep(cy - Math.cos(a) * ry, ch / 2, H);
-    return `<span style="left:${x}px;top:${y}px;width:${cw}px;--x:${cx - x}px;--y:${cy - y}px;--r:${deg * .16}deg;--k:${i}">${s.more ? `<b>ほか${s.more}卓</b>` : `<b>${esc(s.name)}</b>${okCover(s.src) ? `<img src="${s.src}" alt="" onerror="this.remove()">` : ""}`}</span>`;
+    return `<span style="left:${x}px;top:${y}px;width:${cw}px;--x:${cx - x}px;--y:${cy - y}px;--r:${deg * .16}deg;--k:${i}">${s.more ? `<b>ほか${s.more}卓</b>` : `<b>${esc(s.name)}</b>${okCover(s.src) ? `<img src="${s.src}" alt="" onerror="this.remove()">` : ""}${s.lost ? `<i class="lostb">LOST</i>` : ""}`}</span>`;
   }).join("");
   document.body.append(fan);
   fan.getBoundingClientRect();
@@ -557,7 +562,9 @@ async function photo(year, faces){
   const lost = (await gone).filter(Boolean);
   if (shown !== year || !$("front")) return;
   const tall = seen.filter(isTall), st = $("front").parentNode;
-  st.lineup = [tall.length > 2 ? tall : seen, lost, tall.length > 2];
+  // They stand only when the full-length pictures are not outnumbered by busts of those lost (2023).
+  const stand = tall.length > 2 && lost.filter(s => s.cut).length <= tall.length;
+  st.lineup = [stand ? tall : seen, lost, stand];
   lineup(...st.lineup);
 }
 /* `alive` in order of importance, `lost` all of them; `tall`: the year has full-length pictures enough for them to stand. */
@@ -586,19 +593,19 @@ function lineup(alive, lost, tall){
     const back = [...full, ...rest.filter((_, i) => i % 2)].slice(0, Math.max(half, full.length)), front = rest.filter(s => !back.includes(s));
     const lap = .24, size = l => w * .98 / Math.max(.1, l.reduce((x, s) => x + s.r * (s.k || 1), 0) * (1 - lap));
     const height = Math.min(h * (phone ? .36 : .56), Math.max(h * .3, Math.min(size(front), size(back))));
-    F = mix(front.filter(s => !s.p.lost), front.filter(s => s.p.lost)); B = mix(back.filter(s => !s.p.lost), back.filter(s => s.p.lost));
+    F = mix(front.filter(s => !lostIn(s.p, shown)), front.filter(s => lostIn(s.p, shown))); B = mix(back.filter(s => !lostIn(s.p, shown)), back.filter(s => lostIn(s.p, shown)));
     for (const s of B) if (!(s.k > 1) && s.r >= .56) s.fade = true;
     const over = l => { const x = l.reduce((x, s) => x + s.r * height * (s.k || 1), 0); return Math.max(x * lap, x - w) / 2 / Math.max(1, l.length); };
     F.row = {height, ov: over(F), bottom: 0}; B.row = {height, ov: over(B), bottom: height * .5};
   }
-  const fig = (s, i, ov) => `<a class="fig${s.p.lost ? " lost" : ""}${s.up || s.fade ? " cut" : ""}" href="${linkOf(s.p)}" target="_blank" rel="noopener" data-fan="${esc(s.p.key)}" tabindex="-1" aria-hidden="true" title="${esc(s.p.name)}" style="--i:${i};--ov:${-ov}px${s.k ? `;height:${s.k * 100}%` : ""}${s.up ? `;bottom:${s.up}px` : ""}"><img src="${esc(s.src)}" alt="" referrerpolicy="no-referrer"${/^https:/.test(s.src) && readable(photoOf(s.p)) ? ` crossorigin="anonymous"` : ""}></a>`;
+  const fig = (s, i, ov) => `<a class="fig${lostIn(s.p, shown) ? " lost" : ""}${s.up || s.fade ? " cut" : ""}" href="${linkOf(s.p)}" target="_blank" rel="noopener" data-fan="${esc(s.p.key)}" tabindex="-1" aria-hidden="true" title="${esc(s.p.name)}" style="--i:${i};--ov:${-ov}px${s.k ? `;height:${s.k * 100}%` : ""}${s.up ? `;bottom:${s.up}px` : ""}"><img src="${esc(s.src)}" alt="" referrerpolicy="no-referrer"${/^https:/.test(s.src) && readable(photoOf(s.p)) ? ` crossorigin="anonymous"` : ""}></a>`;
   for (const [id, l, n] of [["back", B, 0], ["front", F, 2]]){
     const el = $(id); el.style.height = `${l.row.height}px`; el.style.bottom = l.row.bottom === undefined ? "" : `${l.row.bottom}px`;
     el.innerHTML = l.map((s, i) => fig(s, i + n, l.row.ov)).join("");
   }
   const names = l => l.map(s => `<a href="${linkOf(s.p)}" target="_blank" rel="noopener">${esc(s.p.name)}</a>`).join("、");
   $("cap").hidden = false;
-  $("cap").innerHTML = `<dl class="wrap">${B.length ? `<dt>後列左から</dt><dd>${names(B)}</dd>` : ""}<dt>${B.length ? "前列左から" : "左から"}</dt><dd>${names(F)}</dd>${lost.length ? `<dt>白黒</dt><dd>この年にロスト</dd>` : ""}</dl>`;
+  $("cap").innerHTML = `<dl class="wrap">${B.length ? `<dt>後列左から</dt><dd>${names(B)}</dd>` : ""}<dt>${B.length ? "前列左から" : "左から"}</dt><dd>${names(F)}</dd></dl>`;
 }
 let lastW = innerWidth;
 addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; const l = $("front")?.parentNode.lineup; if (l) lineup(...l); });

@@ -931,7 +931,9 @@ function renderYear(){
   const rank = [...cont].sort((a, b) => b[1].length - a[1].length || kana(a[0], b[0]));
   const max = rank[0]?.[1].length || 1;
   const md = d => esc(d.slice(5).split("-").map(Number).join("/"));
-  const lost = p => p.lost ? `<span class="lostx" role="img" aria-label="ロスト" title="ロスト">❌</span>` : "";
+  // Lost only in the year it happened (that of the last scenario played), not in the years before.
+  const lostIn = p => p.lost && (p.sheets.flatMap(scenariosOf).map(x => x.date).filter(Boolean).sort().at(-1) || "").startsWith(year);
+  const lost = p => lostIn(p) ? `<span class="lostx" role="img" aria-label="ロスト" title="ロスト">❌</span>` : "";
   const link = p => `#/${encodeURIComponent(p.key)}`;
   const isNew = YR_S.tab === "new";
   $("root").innerHTML = `
@@ -964,7 +966,7 @@ function renderYear(){
     </div>
     ${isNew ? `<div class="hocard">
       <h2>${esc(year)}年に新しく作ったキャラクター</h2>
-      ${made.length ? `<ul class="horuns yrnew">${made.map(r => `<li${r.p.lost ? ` class="is-lost"` : ""}><span class="d">${md(r.date)}</span><span class="who">${lost(r.p)}<a href="${link(r.p)}">${esc(r.p.name)}</a></span><span class="t">${esc(r.name)}</span></li>`).join("")}</ul>` : `<p class="none">この年に新しく作ったキャラクターはいません。</p>`}
+      ${made.length ? `<ul class="horuns yrnew">${made.map(r => `<li${lostIn(r.p) ? ` class="is-lost"` : ""}><span class="d">${md(r.date)}</span><span class="who">${lost(r.p)}<a href="${link(r.p)}">${esc(r.p.name)}</a></span><span class="t">${esc(r.name)}</span></li>`).join("")}</ul>` : `<p class="none">この年に新しく作ったキャラクターはいません。</p>`}
     </div>` : rank.length ? `<div class="hoacc yrcont">${rank.map(([p, l]) => `<details class="hoitem"><summary><span class="nm">${lost(p)}${esc(p.name)}</span><span aria-hidden="true"><i class="bar2" style="--w:${l.length/max*100}%"></i></span><span class="n">${l.length}回</span><span class="chev" aria-hidden="true"></span></summary>
         <div class="hobody"><ul class="horuns yrruns">${l.map(r => `<li><span class="d">${md(r.date)}</span><span class="t">${esc(r.name)}${r.first ? `<span class="role">初回</span>` : ""}</span></li>`).join("")}</ul>${l[0].all > l.length ? `<span class="yrall">全部の年を合わせて ${l[0].all}回</span>` : ""}<a class="prof-link" href="${link(p)}">${esc(p.name)}のページへ →</a></div></details>`).join("")}</div>`
       : `<p class="none">この年の継続はありません。</p>`}
