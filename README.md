@@ -23,6 +23,8 @@
 
 公開リポジトリ: https://github.com/shizaki-kanoto-lab/trpg_charsheet_book （このリポジトリ g16qa/charsheet-book は非公開。mainを両方にpushする）
 
+ギャラリーを人に見せるときは `gallery.html?share`（年ごとの集計は `gallery.html?share#year`）を渡します。「日付の分からない通過」など自分用の注記が出ません。
+
 ## Notion のデータベース
 
 ケダモノオペラCS・ほうかご探報・マモノスクランブルCS は、それぞれのデータベースをそのまま読みます。通過記録は「卓報告」欄で選んだ卓（と、本文にリンクした卓報告）から作り、日付は卓報告の日付を使います。データベースごとに、`NOTION_TOKEN` の連携を接続しておく必要があります。

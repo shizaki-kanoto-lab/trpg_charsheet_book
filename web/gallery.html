@@ -861,6 +861,9 @@ function renderHo(){
    first one included (two scenarios in the year they were made = 2回). Counted as on the HO page: a scenario on two sheets of one character
    is one, and so is a series (dated by its first episode). Undated runs can't be placed and are listed apart,
    except those played without a KP (KPレス/GMレス): they have no 卓報告 to date them, so they are left out altogether. */
+// gallery.html?share is the address to show other people: it leaves out the notes meant for the owner
+// (the undated runs still to fill in). Links inside the page only change the #, so ?share stays on.
+const SHARED = new URLSearchParams(location.search).has("share");
 const YR_S = {tab: "new", noteOpen: false};
 document.addEventListener("toggle", e => { if (e.target.matches?.("[data-yrnote]")) YR_S.noteOpen = e.target.open; }, true);
 function yearStats(){
@@ -917,7 +920,7 @@ function renderYear(){
           <li>同じキャラが同じシナリオを複数のシートに持っているときは1回で数えます。</li>
           <li>キャンペーンで話数ごとに分かれたシナリオは、1話目の日付で1回と数えます。</li>
           <li>KPレス・GMレスで日付のないシナリオは数えません。</li>
-          ${undated.length ? `<li>日付の分からない通過 ${undated.length}件は入れていません：${[...new Set(undated.map(u => u.p))].map(p => { const n = undated.filter(u => u.p === p).length; return esc(p.name) + (n > 1 ? `（${n}件）` : ""); }).join("、")}</li>` : ""}
+          ${undated.length && !SHARED ? `<li>日付の分からない通過 ${undated.length}件は入れていません：${[...new Set(undated.map(u => u.p))].map(p => { const n = undated.filter(u => u.p === p).length; return esc(p.name) + (n > 1 ? `（${n}件）` : ""); }).join("、")}</li>` : ""}
         </ul>
       </details>
     </aside>
