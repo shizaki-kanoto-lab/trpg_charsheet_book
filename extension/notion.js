@@ -46,7 +46,7 @@ async function notionRequest(token, path, body, method) {
   }
 }
 
-// The sheets already in the database, by source URL: url -> { id, name, scenarios }.
+// The sheets already in the database, by source URL: url -> { id, scenarios }.
 // A sheet is "new" when its URL is not in this map.
 async function notionExistingUrls(token, db) {
   const urls = new Map();
@@ -56,8 +56,7 @@ async function notionExistingUrls(token, db) {
     for (const page of r.results) {
       const u = page.properties?.["元シート"]?.url;
       const text = (page.properties?.["シナリオ"]?.rich_text || []).map(t => t.plain_text ?? t.text?.content ?? "").join("");
-      const name = (page.properties?.["名前"]?.title || []).map(t => t.plain_text ?? t.text?.content ?? "").join("");
-      if (u) urls.set(u, { id: page.id, name, scenarios: text.split("\n").map(l => l.trim()).filter(Boolean) });
+      if (u) urls.set(u, { id: page.id, scenarios: text.split("\n").map(l => l.trim()).filter(Boolean) });
     }
     cursor = r.has_more ? r.next_cursor : null;
   } while (cursor);
@@ -217,29 +216,19 @@ function notionScenarios(r) {
   return notionMergeScenarios(clean(r.tags), clean(r.passed));
 }
 
-// A sheet already in the sheet book, brought up to date with its source: { lines, copied }.
-// いあきゃら tags are copied along when a 6版 sheet is made into a 7版 one, so on a sheet with no
-// 通過シナリオ a tag may name a scenario only the other sheet played (命盟HO2 on 猪口 遼汰's 7版 sheet).
-// Such a line is not added when another sheet of the same character (others: { url, name, lines }) has
-// that scenario; it comes back in copied. Lines already in the シナリオ欄 stay: both sheets may have played it.
-const notionPersonKey = name => String(name || "").normalize("NFKC").replace(/\([^()]*\)\s*$/, "").replace(/[\s・]+/g, "").toLowerCase();
-function notionUpdateScenarios(have, record, others) {
-  const add = notionScenarios(record), copied = [];
-  const key = notionPersonKey(record.name);
-  const theirs = record.site === "いあきゃら" && key && !(record.passed || []).length
-    ? others.filter(o => o.url !== record.url && notionPersonKey(o.name) === key).flatMap(o => o.lines) : [];
-  const keep = add.filter(t => {
-    if (have.some(h => notionSameScenario(h, t)) || !theirs.some(o => notionSameScenario(o, t))) return true;
-    copied.push(t);
-    return false;
-  });
-  return { lines: notionMergeScenarios(have, keep), copied };
+// The シナリオ欄 of a sheet already in the sheet book, with the source's scenarios added. An いあきゃら sheet
+// whose 通過シナリオ欄 is empty adds nothing: its tags may be left from the 6版 sheet it was copied from
+// (命盟HO2 on 猪口 遼汰's 7版 sheet). What is already in the シナリオ欄 stays.
+const notionTagsOnly = record => record.site === "いあきゃら" && !(record.passed || []).length;
+function notionUpdateScenarios(have, record) {
+  return notionTagsOnly(record) ? have : notionMergeScenarios(have, notionScenarios(record));
 }
 
-// A シナリオ欄 line the いあきゃら sheet itself does not have, while another sheet of the same character
+const notionPersonKey = name => String(name || "").normalize("NFKC").replace(/\([^()]*\)\s*$/, "").replace(/[\s・]+/g, "").toLowerCase();
+// A シナリオ欄 line the いあきゃら sheet's own 通過シナリオ欄 does not have, while another sheet of the same character
 // does: left from when tags copied from the 6版 sheet counted as scenarios (須蛇宮 夏子's 7版 sheet).
 function notionLeftoverLine(line, record, others) {
-  if (!record || record.site !== "いあきゃら" || notionScenarios(record).some(t => notionSameScenario(t, line))) return false;
+  if (!record || record.site !== "いあきゃら" || (record.passed || []).some(t => notionSameScenario(t, line))) return false;
   const key = notionPersonKey(record.name);
   return !!key && others.some(o => o.url !== record.url && notionPersonKey(o.name) === key && o.lines.some(l => notionSameScenario(l, line)));
 }
@@ -364,10 +353,9 @@ async function notionAddNew(token, db, records, onProgress = () => {}) {
   const existing = await notionExistingUrls(token, db);
   const fresh = records.filter(r => !r.url || !existing.has(r.url));
   const result = { total: records.length, skipped: records.length - fresh.length, added: 0, updated: 0, failed: [], stopped: null };
-  const others = [...existing].map(([url, p]) => ({ url, name: p.name, lines: p.scenarios }));
   for (const record of records.filter(r => r.url && existing.has(r.url))) {
     const page = existing.get(record.url);
-    const merged = notionUpdateScenarios(page.scenarios, record, others).lines;   // what is in Notion wins
+    const merged = notionUpdateScenarios(page.scenarios, record);   // what is in Notion wins
     if (merged.join("\n") === page.scenarios.join("\n")) continue;
     try {
       await notionRequest(token, `/pages/${page.id}`, { properties: { "シナリオ": { rich_text: notionRich(merged.join("\n")) } } }, "PATCH");

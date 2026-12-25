@@ -136,7 +136,6 @@ async function rerun(list, btn) {
       const part = (title, lines) => lines.length ? `${title}\n` + lines.join("\n") : "";
       const notes = [part(`卓報告とつなげられないので通過記録に入れないもの ${plan.unlinked.length}件:`, plan.unlinked),
         part(`元のシートになく、同じ名前の別のシートにあるので通過記録に入れないもの ${plan.leftover.length}件（シート帳のシナリオ欄から消してかまいません）:`, plan.leftover),
-        part(`別のシートで通過済みで、このシートには入れないタグ ${plan.copied.length}件:`, plan.copied),
         plan.missing.length ? `シート帳にまだない${plan.missing.length}人は「シート帳に送る」で追加してください。` : ""];
       if (!n) { setMsg([plan.missing.length === list.length ? "" : "Notionは最新です（直すところはありません）", ...notes].filter(Boolean).join("\n")); return; }
       rerunPlan = { btn, plan };

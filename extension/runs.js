@@ -295,22 +295,20 @@ async function runsApplyRefresh(token, changes, onEach) {
 //   refresh  pages already there to bring up to date (as runsPlanRefresh)
 //   missing  records not in the sheet book yet
 //   leftover シナリオ欄 lines the source sheet does not have, left from the character's other sheet
-//   copied   scenario tags left out as copied from the character's other sheet (see notionUpdateScenarios)
 async function runsPlanUpdate(token, sheetDb, records, soloOf = {}) {
   const data = await runsLoad(token, sheetDb);
-  const sheets = [], missing = [], copied = [];
+  const sheets = [], missing = [];
   for (const rec of records) {
     const s = rec.url && data.sheets.find(x => x.url === rec.url);
     if (!s) { missing.push(rec.name); continue; }
-    const { lines, copied: left } = notionUpdateScenarios(s.lines, rec, data.sheets);
-    copied.push(...left.map(t => `${s.name}（${s.system}）：${t}`));
+    const lines = notionUpdateScenarios(s.lines, rec);
     if (lines.join("\n") === s.lines.join("\n")) continue;
     sheets.push({ id: s.id, label: `${s.name}（${s.system}）`, lines, what: lines.filter(l => !s.lines.includes(l)) });
     s.lines = lines;   // the 通過記録 below is planned from the シナリオ欄 as it will be
   }
   const want = new Set(records.map(r => r.url).filter(Boolean));
   const idx = runsIndex(data, soloOf);
-  return { sheets, missing, copied, ...runsPlanAdd(data, idx, records), refresh: runsRefreshChanges(data, idx, want) };
+  return { sheets, missing, ...runsPlanAdd(data, idx, records), refresh: runsRefreshChanges(data, idx, want) };
 }
 async function runsApplyUpdate(token, plan, onEach = () => {}) {
   const total = plan.sheets.length + plan.add.length + plan.refresh.length;
