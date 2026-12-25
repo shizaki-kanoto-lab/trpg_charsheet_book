@@ -138,6 +138,33 @@ const KEDAMONO_FIELDS = ["ケダモノ種", "亜種", "権能", "欲望", "伝�
 // Only links to pages in the 卓報告 database count; their title (シナリオ) is the scenario name.
 const TAKU_DB = "1351b663c48f803db061e20fee803137", TAKU_DS = "1351b663c48f8178bd49000b5c5cdd72";
 const bare = id => String(id || "").replace(/-/g, "");
+// Characters kept in their own Notion database (ケダモノオペラCS, ほうかご探報, マモノスクランブルCS) have no
+// 通過記録 rows: the sessions picked in their 「卓報告」 column, and the 卓報告 pages linked from the page body,
+// are what they played. [{name, date}] by date, one per scenario (its earliest session).
+async function takuPlayed(token, ids) {
+  const found = [];
+  for (const id of new Set(ids.map(bare))) {
+    try {
+      const pg = await notionRequest(token, `/pages/${id}`);
+      await notionSleep(NOTION_GAP_MS);
+      if (bare(pg.parent?.database_id) !== TAKU_DB && bare(pg.parent?.data_source_id) !== TAKU_DS) continue;
+      const name = text(Object.values(pg.properties || {}).find(p => p.type === "title")?.title).trim();
+      if (name) found.push({ name, date: prop(pg.properties["日付"]) || "" });
+    } catch (e) { console.log(`リンク先の卓報告を読めませんでした: ${id} (${e.message})`); }
+  }
+  return playedOnce(found);
+}
+function playedOnce(found) {
+  const at = t => String(t.date || "9999");
+  const out = [];
+  for (const t of [...found].sort((a, b) => at(a).localeCompare(at(b)))) if (!out.some(x => x.name === t.name)) out.push(t);
+  return out;
+}
+// The tags and dates of a character from what takuPlayed gives.
+function playedFields(played) {
+  const dated = played.filter(t => t.date).map(t => [t.name, t.date]);
+  return { tags: played.map(t => t.name), ...(dated.length ? { dates: Object.fromEntries(dated) } : {}) };
+}
 async function kedamonoBody(token, pageId) {
   const ids = [];
   let picture = "";
@@ -154,21 +181,7 @@ async function kedamonoBody(token, pageId) {
     cursor = r.has_more ? r.next_cursor : null;
     await notionSleep(NOTION_GAP_MS);
   } while (cursor);
-  const names = [], dates = {};   // dates: scenario name -> its 卓報告's 日付 (the earliest when linked twice)
-  for (const id of ids) {
-    try {
-      const page = await notionRequest(token, `/pages/${id}`);
-      await notionSleep(NOTION_GAP_MS);
-      const parent = page.parent || {};
-      if (bare(parent.database_id) !== TAKU_DB && bare(parent.data_source_id) !== TAKU_DS) continue;
-      const title = Object.values(page.properties || {}).find(p => p.type === "title");
-      const name = text(title?.title).trim();
-      if (name && !names.includes(name)) names.push(name);
-      const date = prop(page.properties["日付"]) || "";
-      if (name && date && (!dates[name] || date < dates[name])) dates[name] = date;
-    } catch (e) { console.log(`リンク先の卓報告を読めませんでした: ${id} (${e.message})`); }
-  }
-  return { scenarios: names, dates, picture };
+  return { ids, picture };
 }
 
 // ほうかご探報 characters live in their own Notion database ("ほうかご探報"): one page per PC,
@@ -178,7 +191,7 @@ async function kedamonoBody(token, pageId) {
 //   【人間関係】 …                               -> the notes (any other 【…】 section too)
 //   pictures: the first is not the 立ち絵 and is skipped; a second one is the face (copied under
 //   img/, the URL expires)
-// The scenarios are the 卓報告 pages linked from the body; with none linked, a database of one PC
+// The scenarios are the 卓報告 pages in the 卓報告 column or linked from the body; with none linked, a database of one PC
 // takes every ほうかご探報 session in 卓報告 (who else could have played them).
 const HOUKAGO_DB = "2d91b663c48f8023bc3af3ce0b9e5b1c";
 async function houkagoBody(token, pageId) {
@@ -236,20 +249,8 @@ async function houkagoChars(token) {
     }
     summary = profile.find(x => x.label === "学年")?.value || "";
     // Scenarios: the linked 卓報告 pages, else (one PC) all ほうかご探報 sessions.
-    const linked = [];
-    for (const id of body.ids) {
-      try {
-        const pg = await notionRequest(token, `/pages/${id}`);
-        await notionSleep(NOTION_GAP_MS);
-        if (bare(pg.parent?.database_id) !== TAKU_DB && bare(pg.parent?.data_source_id) !== TAKU_DS) continue;
-        linked.push({ name: text(Object.values(pg.properties).find(p => p.type === "title")?.title).trim(), date: prop(pg.properties["日付"]) || "" });
-      } catch (e) { console.log(`リンク先の卓報告を読めませんでした: ${id} (${e.message})`); }
-    }
-    const played = (linked.length ? linked : pages.length === 1 ? sessions : []).filter(t => t.name)
-      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    const tags = [...new Set(played.map(t => t.name))];
-    const dates = {};
-    for (const t of played) if (t.date && !dates[t.name]) dates[t.name] = t.date;
+    const linked = await takuPlayed(token, [...(prop(page.properties["卓報告"]) || []), ...body.ids]);
+    const played = linked.length ? linked : pages.length === 1 ? playedOnce(sessions) : [];
     let image = "";
     if (body.picture) {
       try { image = await copyNotionImage(body.picture, page.id); }
@@ -257,7 +258,7 @@ async function houkagoChars(token) {
     }
     out.push({
       id: page.url, name, ruby, system: "ほうかご探報", sourceSite: "Notion", sourceUrl: "",
-      image, summary, tags, ...(Object.keys(dates).length ? { dates } : {}), resources: [], stats: [], skills: [], profile,
+      image, summary, ...playedFields(played), resources: [], stats: [], skills: [], profile,
       updatedAt: Date.parse(page.last_edited_time) || 0, galleryHidden: false,
       notes: notes.join("\n\n"), palette: "", piece: null,
     });
@@ -298,12 +299,48 @@ async function kedamonoChars(token) {
       .filter(([, v]) => v).map(([label, value]) => ({ label, value }));
     out.push({
       id: page.url, name: get("ケダモノ名") || "", ruby: "", system: "ケダモノオペラ", sourceSite: "Notion", sourceUrl: "",
-      image, summary: get("ケダモノ種") || "", tags: body.scenarios, ...(Object.keys(body.dates).length ? { dates: body.dates } : {}), resources: [], stats: [], skills: [], profile,
+      image, summary: get("ケダモノ種") || "", ...playedFields(await takuPlayed(token, [...(get("卓報告") || []), ...body.ids])), resources: [], stats: [], skills: [], profile,
       updatedAt: Date.parse(page.last_edited_time) || 0, galleryHidden: false,
       notes: String(get("設定・メモ") || "").trim(), palette: "", piece: null,
     });
   }
   console.log(`ケダモノオペラCS ${out.length}体を読みました`);
+  return out;
+}
+
+// マモノスクランブル characters live in their own Notion database ("マモノスクランブルCS"), with the columns of the
+// sheet as properties. The body gives the picture (else the cover) and any more 卓報告 links.
+const MAMONO_DB = "41a1b663c48f8043a0e9f1dbc0c8beb9";
+const MAMONO_FIELDS = ["分類名", "根源", "出身地", "住所", "経緯", "所属クラン名", "クランへの感情", "身体の特性", "異質の特性", "社会の特性", "マギ"];
+async function mamonoChars(token) {
+  const db = notionDbId(process.env.NOTION_MAMONO_DB_ID) || MAMONO_DB;
+  let pages;
+  try { pages = await allPages(token, db); }
+  catch (e) { console.log(`マモノスクランブルCSを読めませんでした (${e.message})。インテグレーションをこのデータベースにつないでください。`); return []; }
+  const out = [];
+  for (const page of pages) {
+    const get = name => prop(page.properties[name]);
+    const name = String(get("名前") || "").trim();
+    if (!name) continue;
+    const body = await kedamonoBody(token, page.id);
+    const cover = page.cover?.type === "external" ? page.cover.external.url : page.cover?.file?.url;
+    let image = "";
+    if (body.picture || cover) {
+      try { image = await copyNotionImage(body.picture || cover, page.id); }
+      catch (e) { console.log(`立ち絵をコピーできませんでした: ${name} (${e.message})`); }
+    }
+    const hp = get("耐久値");
+    out.push({
+      id: page.url, name, ruby: get("ふりがな") || "", system: "マモノスクランブル", sourceSite: "Notion", sourceUrl: "",
+      image, summary: get("分類名") || "", ...playedFields(await takuPlayed(token, [...(get("卓報告") || []), ...body.ids])),
+      resources: hp == null ? [] : [{ label: "耐久値", cur: hp, max: hp }],
+      stats: ["強度", "身体", "異質", "社会"].filter(k => get(k) != null).map(k => ({ label: k, value: String(get(k)) })), skills: [],
+      profile: MAMONO_FIELDS.map(k => ({ label: k, value: String(get(k) || "").trim() })).filter(x => x.value),
+      updatedAt: Date.parse(page.last_edited_time) || 0, galleryHidden: false,
+      notes: String(get("設定・メモ") || "").trim(), palette: "", piece: null,
+    });
+  }
+  console.log(`マモノスクランブルCS ${out.length}人を読みました`);
   return out;
 }
 
@@ -389,6 +426,7 @@ async function main() {
   await copyBlockedImages(chars);
   chars.push(...await kedamonoChars(token));
   chars.push(...await houkagoChars(token));
+  chars.push(...await mamonoChars(token));
   fs.writeFileSync(path.join(OUT, "data.json"), JSON.stringify({ generatedAt: new Date().toISOString(), chars }));
   for (const f of ["favicon.svg", "banner.svg", "gallery.html", "crowla-light.png", "crowla-dark.png", "og.jpg"]) fs.copyFileSync(path.join(ROOT, "web", f), path.join(OUT, f));
   const page = fs.readFileSync(path.join(ROOT, "web", "index.html"), "utf8");
@@ -397,4 +435,5 @@ async function main() {
   console.log(`${chars.length}枚を書き出しました（本文を読み直し ${chars.length - reused}枚・前回分を再利用 ${reused}枚）`);
 }
 
-main().catch(e => { console.error(e.message); process.exit(1); });
+if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
+else module.exports = { kedamonoChars, houkagoChars, mamonoChars };
