@@ -47,16 +47,21 @@ async function notionRequest(token, path, body, method) {
 }
 
 // The sheets already in the database, by source URL: url -> { id, scenarios }.
+// Its sheets property lists every page, those without a source URL too: [{ name, system, url, lines }].
 // A sheet is "new" when its URL is not in this map.
 async function notionExistingUrls(token, db) {
   const urls = new Map();
+  urls.sheets = [];
   let cursor;
   do {
     const r = await notionRequest(token, `/databases/${db}/query`, { page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) });
     for (const page of r.results) {
       const u = page.properties?.["元シート"]?.url;
       const text = (page.properties?.["シナリオ"]?.rich_text || []).map(t => t.plain_text ?? t.text?.content ?? "").join("");
-      if (u) urls.set(u, { id: page.id, scenarios: text.split("\n").map(l => l.trim()).filter(Boolean) });
+      const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+      const name = (page.properties?.["名前"]?.title || []).map(t => t.plain_text ?? t.text?.content ?? "").join("");
+      urls.sheets.push({ name, system: page.properties?.["システム"]?.select?.name || "", url: u || "", lines });
+      if (u) urls.set(u, { id: page.id, scenarios: lines });
     }
     cursor = r.has_more ? r.next_cursor : null;
   } while (cursor);
@@ -220,8 +225,22 @@ function notionScenarios(r) {
 // whose 通過シナリオ欄 is empty adds nothing: its tags may be left from the 6版 sheet it was copied from
 // (命盟HO2 on 猪口 遼汰's 7版 sheet). What is already in the シナリオ欄 stays.
 const notionTagsOnly = record => record.site === "いあきゃら" && !(record.passed || []).length;
-function notionUpdateScenarios(have, record) {
-  return notionTagsOnly(record) ? have : notionMergeScenarios(have, notionScenarios(record));
+// sheets: every sheet in the sheet book ({ name, system, url, lines }), to see the twin sheet below.
+function notionUpdateScenarios(have, record, sheets = []) {
+  if (notionTagsOnly(record)) return have;
+  const twin = notionTwinLines(record, sheets);
+  return notionMergeScenarios(have, notionScenarios(record)
+    .filter(t => have.some(h => notionSameScenario(h, t)) || !twin.some(l => notionSameScenario(l, t))));
+}
+
+// エモクロア and ガイアケア share one character sheet on the source site, so a scenario already on the
+// character's page of the other system is the same run (火摘888: C'est la vie. is on the エモクロア page).
+const NOTION_TWIN_SYSTEMS = ["エモクロアTRPG", "ガイアケアTRPG"];
+function notionTwinLines(record, sheets) {
+  if (!NOTION_TWIN_SYSTEMS.includes(record.system)) return [];
+  const key = notionPersonKey(record.name);
+  return sheets.filter(s => key && s.system !== record.system && NOTION_TWIN_SYSTEMS.includes(s.system) && notionPersonKey(s.name) === key)
+    .flatMap(s => s.lines);
 }
 
 const notionPersonKey = name => String(name || "").normalize("NFKC").replace(/\([^()]*\)\s*$/, "").replace(/[\s・]+/g, "").toLowerCase();
@@ -355,7 +374,7 @@ async function notionAddNew(token, db, records, onProgress = () => {}) {
   const result = { total: records.length, skipped: records.length - fresh.length, added: 0, updated: 0, failed: [], stopped: null };
   for (const record of records.filter(r => r.url && existing.has(r.url))) {
     const page = existing.get(record.url);
-    const merged = notionUpdateScenarios(page.scenarios, record);   // what is in Notion wins
+    const merged = notionUpdateScenarios(page.scenarios, record, existing.sheets);   // what is in Notion wins
     if (merged.join("\n") === page.scenarios.join("\n")) continue;
     try {
       await notionRequest(token, `/pages/${page.id}`, { properties: { "シナリオ": { rich_text: notionRich(merged.join("\n")) } } }, "PATCH");
