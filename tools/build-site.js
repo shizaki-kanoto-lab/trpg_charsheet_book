@@ -548,9 +548,9 @@ async function main() {
   const yearPage = fs.readFileSync(path.join(ROOT, "web", "year.html"), "utf8");
   // og/year2022.jpg: the picture when the page is shared, the common one until year-thumbs.js takes the group photo.
   fs.mkdirSync(path.join(OUT, "og"), { recursive: true });
-  const latest = yearsOf(chars).sort().at(-1);
+  const latest = yearsOf(chars, runs.years).sort().at(-1);
   if (latest) fs.writeFileSync(path.join(OUT, "year.html"), sharedPicture(yearPage, latest));
-  for (const y of yearsOf(chars)) {
+  for (const y of yearsOf(chars, runs.years)) {
     fs.copyFileSync(path.join(ROOT, "web", "og.jpg"), path.join(OUT, "og", `year${y}.jpg`));
     fs.mkdirSync(path.join(OUT, `year${y}`), { recursive: true });
     fs.writeFileSync(path.join(OUT, `year${y}`, "index.html"), sharedPicture(yearPageFor(yearPage, y), y));
@@ -563,7 +563,8 @@ async function main() {
   console.log(`${chars.length}枚を書き出しました（本文を読み直し ${chars.length - reused}枚・前回分を再利用 ${reused}枚）`);
 }
 
-const yearsOf = chars => [...new Set(chars.flatMap(c => Object.values(c.dates || {})).map(d => String(d).slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort();
+// The years with a character's 通過記録 or, without one, with a 卓報告.
+const yearsOf = (chars, years = {}) => [...new Set([...chars.flatMap(c => Object.values(c.dates || {})).map(d => String(d).slice(0, 4)), ...Object.keys(years).filter(y => Object.keys(years[y].systems || {}).length)].filter(y => /^\d{4}$/.test(y)))].sort();
 const yearPageFor = (html, y) => html.replaceAll("シザキカノトの一年", `シザキカノトの${y}年`).replace("trpg_charsheet_book/year.html\"", `trpg_charsheet_book/year${y}/"`)
   .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">');
 

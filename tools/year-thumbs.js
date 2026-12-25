@@ -11,6 +11,7 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".json": "application/json"
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 // Only the photo, the year and the page's title (シザキカノトの2025年), filling the picture.
 const CSS = `.stage{height:630px!important}.years a,.themesw,#cap{display:none!important}
+.stage.bare h1{top:50%;transform:translateY(-44%)}
 .years::before{content:TITLE;font:800 40px/1 var(--f-mincho);letter-spacing:.04em;padding:22px 0 0 10px}`;
 
 function serve() {
@@ -27,7 +28,7 @@ function serve() {
 async function take(cdp, url, file) {
   await cdp("Page.navigate", { url });
   const until = Date.now() + 40000;
-  const ready = `(async () => { const i = [...document.querySelectorAll(".fig img")]; if (!i.length || !i.every(x => x.complete && x.naturalWidth)) return 0; await document.fonts.ready; return i.length; })()`;
+  const ready = `(async () => { if (document.querySelector(".stage.bare")) { await document.fonts.ready; return 1; } const i = [...document.querySelectorAll(".fig img")]; if (!i.length || !i.every(x => x.complete && x.naturalWidth)) return 0; await document.fonts.ready; return i.length; })()`;
   let n = 0;
   while (!n && Date.now() < until) { await wait(500); n = (await cdp("Runtime.evaluate", { expression: ready, awaitPromise: true, returnByValue: true })).result?.value || 0; }
   if (!n) throw new Error("集合写真が出ませんでした");

@@ -61,6 +61,7 @@ a{color:inherit} img{display:block}
 .stage{position:relative;overflow:hidden;color:var(--fink);height:clamp(520px,88svh,900px);
   /* wall, then the paper curving into the floor */
   background:linear-gradient(to bottom,transparent 76%,rgb(0 0 0 / .13) 84%,rgb(255 255 255 / .12) 100%),radial-gradient(90% 70% at 50% 40%,rgb(255 255 255 / .3),transparent),var(--fld)}
+.stage.bare{height:clamp(300px,44vw,560px);min-height:0}
 .stage :focus-visible{outline-color:var(--fink)}
 .years{position:relative;z-index:9;display:flex;flex-wrap:wrap;gap:2px 4px;padding-top:max(14px,env(safe-area-inset-top));padding-right:76px}
 .years a{font-family:var(--f-mincho);font-weight:700;text-decoration:none;padding:9px 11px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
@@ -181,8 +182,9 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 @media (max-width:980px){.cast>li{grid-column:span 3}}
 @media (max-width:640px){
   .stage{height:clamp(480px,80svh,680px)}
+  .stage.bare{height:260px}
   .stage h1{font-size:39vw;top:74px}
-  .years{gap:0;padding-right:70px}.years a{padding:9px 5px;font-size:.92rem}
+  .years{gap:0;padding-right:62px;flex-wrap:nowrap}.years a{padding:9px 4px;font-size:.8rem}
   .row.front{height:52%}.row.back{height:47%;bottom:15%}
   .wall{grid-template-columns:repeat(3,1fr);gap:16px 8px}
   .month{padding:8px 9px}.month b{font-size:2.9rem}.month span{font-size:.82rem}
@@ -396,6 +398,8 @@ function playsHTML(year){
 }
 function render(){
   const {years} = yearStats();
+  // A year with sessions but no character's 通過記録 (2020, 2021) has a page too: the sessions, without the photo.
+  for (const [k, v] of Object.entries(S.years)) if (!years.has(k) && Object.keys(v.systems || {}).length) years.set(k, {made: [], cont: new Map()});
   const keys = [...years.keys()].sort().reverse();
   const want = (location.pathname.match(/\/year(\d{4})\/?$/) || [])[1];
   const year = years.has(want) ? want : keys[0];
@@ -405,17 +409,18 @@ function render(){
   const months = Map.groupBy ? Map.groupBy(made, r => r.date.slice(5, 7)) : made.reduce((m, r) => m.set(r.date.slice(5, 7), [...(m.get(r.date.slice(5, 7)) || []), r]), new Map());
   // One big entry for the most played, two medium ones, then the rest; only as far as they stand out.
   const size = i => rank[i][1].length < 3 ? "" : i === 0 ? "a" : i < 3 && rank.length > 2 && rank[2][1].length > 2 ? "b" : "";
+  const bare = !made.length && !rank.length, takus = Object.values(S.years[year]?.systems || {}).reduce((s, v) => s + Object.values(v).reduce((a, b) => a + b, 0), 0);
   document.body.dataset.y = fldOf(year);
   document.title = `シザキカノトの${year}年`;
   $("root").innerHTML = `
-  <header class="stage">
+  <header class="stage${bare ? " bare" : ""}">
     <nav class="years wrap" aria-label="年">${keys.map(k => `<a href="year${k}/"${k === year ? ` aria-current="page"` : ""}>${k}</a>`).join("")}</nav>
     <h1>${year}<small>年のシザキカノトのTRPGキャラクター</small></h1>
     <div class="row back" id="back"></div><div class="row front" id="front"></div>
   </header>
   <div class="cap" id="cap" hidden></div>
   <main><div class="wrap">
-    <p class="lead">${year}年は<b>${made.length}人</b>を新しく作り、<b>${rank.length}人</b>が継続でシナリオに行きました。</p>
+    <p class="lead">${bare ? `${year}年は<b>${Object.keys(S.years[year].days || {}).length}日</b>で<b>${takus}卓</b>を遊びました。` : `${year}年は<b>${made.length}人</b>を新しく作り、<b>${rank.length}人</b>が継続でシナリオに行きました。`}</p>
     ${playsHTML(year)}
     ${made.length ? `<h2>この年に作ったキャラクター</h2>
     <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b>${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li><a class="one${r.p.lost ? " lost" : ""}" data-fan="${esc(r.p.key)}" href="${linkOf(r.p)}" target="_blank" rel="noopener">${pic(r.p)}<span class="nm">${esc(r.p.name)}</span><span class="t">${esc(r.name)}</span></a></li>`).join("")}`).join("")}</ul>` : ""}
@@ -427,7 +432,7 @@ function render(){
   <p class="home"><a href="gallery.html">← キャラクター一覧へ</a></p>
   ${FOOT}`;
   fanData(y, year);
-  photo(year, facesOf(y));
+  if (!bare) photo(year, facesOf(y));
   reveal();
 }
 const FLD = ["#D98577", "#E0A23C", "#A79BD0", "#86AE8C", "#7CA9CB"];   // same order as body[data-y]
