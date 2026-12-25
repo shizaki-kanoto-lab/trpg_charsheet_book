@@ -138,6 +138,17 @@ const KEDAMONO_FIELDS = ["ケダモノ種", "亜種", "権能", "欲望", "伝�
 // Only links to pages in the 卓報告 database count; their title (シナリオ) is the scenario name.
 const TAKU_DB = "1351b663c48f803db061e20fee803137", TAKU_DS = "1351b663c48f8178bd49000b5c5cdd72";
 const bare = id => String(id || "").replace(/-/g, "");
+// The small picture of a 卓報告 (its カバー画像), "cover/<name>.webp", made afterwards by covers.js from this list.
+// The name changes with the picture. "" when there is none.
+const COVERS = {};
+const notionFile = f => f?.type === "external" ? f.external.url : f?.file?.url;
+function coverOf(pg) {
+  const url = notionFile(pg.properties["カバー画像"]?.files?.[0]) || notionFile(pg.cover);
+  if (!url) return "";
+  const name = require("crypto").createHash("sha1").update(pg.id + url.split("?")[0]).digest("hex").slice(0, 16);
+  COVERS[name] = url;
+  return `cover/${name}.webp`;
+}
 // Characters kept in their own Notion database (ケダモノオペラCS, ほうかご探報, マモノスクランブルCS) have no
 // 通過記録 rows: the sessions picked in their 「卓報告」 column, and the 卓報告 pages linked from the page body,
 // are what they played. [{name, date}] by date, one per scenario (its earliest session).
@@ -149,7 +160,7 @@ async function takuPlayed(token, ids) {
       await notionSleep(NOTION_GAP_MS);
       if (bare(pg.parent?.database_id) !== TAKU_DB && bare(pg.parent?.data_source_id) !== TAKU_DS) continue;
       const name = text(Object.values(pg.properties || {}).find(p => p.type === "title")?.title).trim();
-      if (name) found.push({ name, date: prop(pg.properties["日付"]) || "" });
+      if (name) found.push({ name, date: prop(pg.properties["日付"]) || "", cover: coverOf(pg) });
     } catch (e) { console.log(`リンク先の卓報告を読めませんでした: ${id} (${e.message})`); }
   }
   return playedOnce(found);
@@ -163,7 +174,8 @@ function playedOnce(found) {
 // The tags and dates of a character from what takuPlayed gives.
 function playedFields(played) {
   const dated = played.filter(t => t.date).map(t => [t.name, t.date]);
-  return { tags: played.map(t => t.name), ...(dated.length ? { dates: Object.fromEntries(dated) } : {}) };
+  const covers = played.filter(t => t.cover).map(t => [t.name, t.cover]);
+  return { tags: played.map(t => t.name), ...(dated.length ? { dates: Object.fromEntries(dated) } : {}), ...(covers.length ? { covers: Object.fromEntries(covers) } : {}) };
 }
 async function kedamonoBody(token, pageId) {
   const ids = [];
@@ -355,7 +367,9 @@ async function runDates(token) {
   const out = new Map();
   try {
     const sessions = await allPages(token, TAKU_DB);
-    out.years = takuYears(sessions.map(pg => ({ date: prop(pg.properties["日付"]), system: prop(pg.properties["システム"]), role: prop(pg.properties["PL/GM"]), title: prop(pg.properties["シナリオ"]), created: pg.created_time, id: pg.id })), await plannedSessions(token));
+    const planned = await plannedSessions(token), passed = [];
+    out.years = takuYears(sessions.map(pg => ({ date: prop(pg.properties["日付"]), system: prop(pg.properties["システム"]), role: prop(pg.properties["PL/GM"]), title: prop(pg.properties["シナリオ"]), created: pg.created_time, id: pg.id })), planned);
+    addDays(out.years, planned.played || []);
     // The picture of each last session: its 卓報告's カバー画像 (else the page cover), copied because its URL expires.
     const fileUrl = f => f?.type === "external" ? f.external.url : f?.file?.url;
     for (const { last } of Object.values(out.years)) for (const l of Object.values(last)) {
@@ -366,18 +380,22 @@ async function runDates(token) {
       catch (e) { console.log(`卓報告のカバー画像をコピーできませんでした: ${l.title} (${e.message})`); }
     }
     const taku = new Map(sessions.map(pg => [pg.id.replace(/-/g, ""), prop(pg.properties["日付"])]));
+    const reports = new Map(sessions.map(pg => [pg.id.replace(/-/g, ""), pg]));
     for (const pg of await allPages(token, RUNS_DB)) {
+      const cover = (prop(pg.properties["卓報告"]) || []).map(id => reports.get(id)).filter(Boolean).map(coverOf).find(Boolean) || "";
       const dates = (prop(pg.properties["卓報告"]) || []).map(id => taku.get(id));
       const date = prop(pg.properties["通過日"]) || (dates.length === 1 && dates[0]) || "";
+      if (prop(pg.properties["通過日"])) passed.push({ date: prop(pg.properties["通過日"]), roles: (prop(pg.properties["卓報告"]) || []).map(id => reports.get(id)).filter(Boolean).map(r => prop(r.properties["PL/GM"]) || "").slice(0, 1) });
       const solo = prop(pg.properties["立場"]) === "GMレス";
       const pl = prop(pg.properties["PL人数"]) || "";
       const title = prop(pg.properties["シナリオ"]) || "";
       const series = prop(pg.properties["シリーズ"]) || "";
       for (const id of prop(pg.properties["キャラ"]) || []) {
         if (!out.has(id)) out.set(id, []);
-        out.get(id).push({ title, date, solo, pl, series });
+        out.get(id).push({ title, date, solo, pl, series, cover });
       }
     }
+    addDays(out.years, passed);
   } catch (e) { console.log(`通過記録・卓報告を読めませんでした (${e.message})。ギャラリーの最初のシナリオはシートの順になります。`); }
   return out;
 }
@@ -387,14 +405,16 @@ async function runDates(token) {
 //   last     the last session of the year as PL and as GM: {PL: {date, title}, GM: {date, title}}; the days of
 //            plans (卓予定) that have no 卓報告 yet count here too (plan: true), but not in the numbers. image: the 卓報告's カバー画像
 //   unset    titles of the sessions whose PL/GM is empty, which are counted nowhere
+//   days     the days with a session: {"0412": "P"} (P: PL, G: GM, B: both, 見: 見学 or not known); see addDays
 const TAKU_SIDE = { PL: "PL", GM: "GM", KP: "GM", DL: "GM", SKP: "SGM", "見学": "見学" };
 function takuYears(sessions, plans = [], today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) {
   const years = {};
   const when = s => (s.date || "").slice(0, 10) + (s.created || "");
   for (const { date, system, role, title, created, id } of [...sessions].sort((a, b) => when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0)) {
     if (!date || date.slice(0, 10) > today) continue;
-    const y = years[date.slice(0, 4)] ||= { systems: {}, order: {}, last: {}, unset: [] };
+    const y = years[date.slice(0, 4)] ||= { systems: {}, order: {}, days: {}, last: {}, unset: [] };
     const side = TAKU_SIDE[role];
+    addDays(years, [{ date, roles: [role] }], today);
     if (!side) { y.unset.push(title || "名前なし"); continue; }
     const of = y.systems[system || "他システム"] ||= {};
     of[side] = (of[side] || 0) + 1;
@@ -410,14 +430,27 @@ function takuYears(sessions, plans = [], today = new Date(Date.now() + 9 * 3600e
   for (const y of Object.values(years)) for (const l of Object.values(y.last)) delete l.at;
   return years;
 }
+// Days with a session, added to years[…].days: a 卓報告 has only one date however many days it took, so the days of
+// セッション日程 (kept since 2026-08) and 通過日 of 通過記録 come on top. A year without any 卓報告 is left alone.
+function addDays(years, list, today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) {
+  for (const { date, roles } of list) {
+    const days = date && date.slice(0, 10) <= today && years[date.slice(0, 4)]?.days;
+    if (!days) continue;
+    const k = date.slice(5, 7) + date.slice(8, 10);
+    for (const r of roles.length ? roles : [""]) {
+      const now = { PL: "P", GM: "G", SGM: "G" }[TAKU_SIDE[r]] || "見", was = days[k];
+      days[k] = !was || was === "見" ? now : now === "見" || now === was ? was : "B";
+    }
+  }
+}
 // Every day of the plans in 卓予定 without a 卓報告: [{date, roles, title}]. The days are the rows of セッション日程
 // that are not 中止, or, for a plan without rows, its セッション日時. Plans that are 流卓 or 完了 are left out.
 const PLAN_DB = "2bb1b663c48f80c89b7ff591a58c0ef4", PLAN_DAYS_DB = "0b00b44ee8924605aee017867238d069";
 const dayInJapan = d => !d ? "" : d.length > 10 ? new Date(Date.parse(d) + 9 * 3600e3).toISOString().slice(0, 10) : d;
-function planDays(plans, days) {
+function planDays(plans, days, open = p => !p.reports.length && !["流卓", "完了"].includes(p.status)) {
   const out = [];
   for (const p of plans) {
-    if (p.reports.length || ["流卓", "完了"].includes(p.status)) continue;
+    if (!open(p)) continue;
     const own = days.filter(d => d.plans.includes(p.id));
     for (const date of (own.length ? own.filter(d => !d.off).map(d => d.date) : [p.date]).map(dayInJapan).filter(Boolean)) out.push({ date, roles: p.roles, title: p.title });
   }
@@ -430,13 +463,16 @@ async function plannedSessions(token) {
     const days = (await allPages(token, PLAN_DAYS_DB)).map(pg => ({ date: prop(pg.properties["日時"]), off: !!pg.properties["中止"]?.checkbox, plans: prop(pg.properties["卓"]) || [] }));
     const out = planDays(plans, days);
     console.log(`卓報告のない予定 ${out.length}日分を読みました`);
+    // Days already played (before today): of every plan that has rows, and of those still without a 卓報告.
+    const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    out.played = planDays(plans, days, p => p.status !== "流卓" && (days.some(d => d.plans.includes(p.id)) || !p.reports.length && p.status !== "完了")).filter(d => d.date < today);
     return out;
   } catch (e) { console.log(`卓予定を読めませんでした (${e.message})。卓納めは卓報告だけから出します。`); return []; }
 }
 // The date and PL人数 of each of a sheet's シナリオ lines, from its 通過記録 rows
 // ({dates: {line: "YYYY-MM-DD"}, pls: {line: "4PL" | "不明"}, series: {line: "シリーズ名"}}).
 function linesDated(page, runs) {
-  const dates = {}, pls = {}, series = {};
+  const dates = {}, pls = {}, series = {}, covers = {};
   for (const line of String(prop(page.properties["シナリオ"]) || "").split("\n").map(s => s.trim()).filter(Boolean)) {
     const base = notionSplitHo(line.replace(/\s*(?:KPC|NPC|[KG]Pレス|GMレス)$/i, ""))[0].trim(), k = notionScenarioKey(base);
     const rows = runs.filter(r => { const t = notionScenarioKey(r.title); return notionSameScenario(r.title, base) || t.length >= 4 && k.length >= 4 && (k.includes(t) || t.includes(k)); });
@@ -447,8 +483,10 @@ function linesDated(page, runs) {
     if (rows.length) pls[line] = rows.map(r => r.pl).find(Boolean) || "不明";
     const ser = rows.map(r => r.series).find(Boolean);
     if (ser) series[line] = ser;
+    const cover = [...rows].sort((a, b) => (b.date === hit) - (a.date === hit)).map(r => r.cover).find(Boolean);
+    if (cover) covers[line] = cover;
   }
-  return { dates, pls, series };
+  return { dates, pls, series, covers };
 }
 
 async function main() {
@@ -469,10 +507,11 @@ async function main() {
     const body = same ? { notes: old.notes, palette: old.palette, piece: old.piece } : await pageBody(token, page.id);
     if (same) reused++;
     const c = toChar(page, body);
-    const { dates: dated, pls, series } = linesDated(page, runs.get(page.id.replace(/-/g, "")) || []);
+    const { dates: dated, pls, series, covers } = linesDated(page, runs.get(page.id.replace(/-/g, "")) || []);
     if (Object.keys(dated).length) c.dates = dated;
     if (Object.keys(pls).length) c.pls = pls;
     if (Object.keys(series).length) c.series = series;
+    if (Object.keys(covers).length) c.covers = covers;
     // A scenario whose 通過記録 says 立場 GMレス shows as "シナリオ名GMレス" (the role badge in the gallery).
     const solo = (runs.get(page.id.replace(/-/g, "")) || []).filter(r => r.solo);
     if (solo.length) c.tags = c.tags.map(t => {
@@ -480,6 +519,7 @@ async function main() {
       if (c.dates?.[t]) { c.dates[t + "GMレス"] = c.dates[t]; delete c.dates[t]; }
       if (c.pls?.[t]) { c.pls[t + "GMレス"] = c.pls[t]; delete c.pls[t]; }
       if (c.series?.[t]) { c.series[t + "GMレス"] = c.series[t]; delete c.series[t]; }
+      if (c.covers?.[t]) { c.covers[t + "GMレス"] = c.covers[t]; delete c.covers[t]; }
       return t + "GMレス";
     });
     chars.push(c);
@@ -503,6 +543,8 @@ async function main() {
     fs.mkdirSync(path.join(OUT, `year${y}`), { recursive: true });
     fs.writeFileSync(path.join(OUT, `year${y}`, "index.html"), sharedPicture(yearPageFor(yearPage, y), y));
   }
+  fs.mkdirSync(path.join(ROOT, ".covers"), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, ".covers", "list.json"), JSON.stringify(COVERS));
   const page = fs.readFileSync(path.join(ROOT, "web", "index.html"), "utf8");
   fs.writeFileSync(path.join(OUT, "index.html"),
     `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,noimageindex"><link rel="icon" href="favicon.svg" type="image/svg+xml"></head><body>\n${page}\n</body></html>\n`);
@@ -515,4 +557,4 @@ const yearPageFor = (html, y) => html.replaceAll("シザキカノトの一年", 
 
 const sharedPicture = (html, y) => html.replace("trpg_charsheet_book/og.jpg\"", `trpg_charsheet_book/og/year${y}.jpg"`);
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-else module.exports = { sharedPicture, takuYears, planDays, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
+else module.exports = { sharedPicture, addDays, takuYears, planDays, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };

@@ -68,7 +68,7 @@ async function main() {
     const gone = new Promise(ok => chrome.once("exit", ok));
     if (chrome.kill()) await Promise.race([gone, wait(5000)]);
     server.close();
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+    try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}   // Chrome may still be writing there
   }
 }
 main().catch(e => console.log(`年ごとのサムネを作れませんでした (${e.message})。共通の画像のままにします。`)).then(() => process.exit(0));

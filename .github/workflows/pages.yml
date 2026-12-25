@@ -11,7 +11,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ["web/**", "tools/build-site.js", "tools/year-thumbs.js", "extension/notion.js", "extension/gsheet.js", "extension/runs.js", ".github/workflows/pages.yml"]
+    paths: ["web/**", "tools/build-site.js", "tools/year-thumbs.js", "tools/covers.js", "extension/notion.js", "extension/gsheet.js", "extension/runs.js", ".github/workflows/pages.yml"]
 
 permissions:
   contents: read
@@ -32,6 +32,12 @@ jobs:
           node-version: 22
       - id: pages
         uses: actions/configure-pages@v5
+      # The small pictures of sessions on the yearly pages; those made before are kept in the cache.
+      - uses: actions/cache@v4
+        with:
+          path: .covers
+          key: covers-${{ github.run_id }}
+          restore-keys: covers-
       - name: Notionから書き出す
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
@@ -64,6 +70,12 @@ jobs:
               }
               console.log(`立ち絵 ${process.argv.length - 1}枚: ${Math.round(before / 1024)}KB → ${Math.round(after / 1024)}KB`);
             })();' "${files[@]}"
+      - name: 卓のカバー画像を小さくする
+        timeout-minutes: 8
+        continue-on-error: true
+        run: |
+          npm install --no-save --no-package-lock --silent sharp@0.33.5
+          node tools/covers.js
       # The picture shown when a yearly page (year2025/) is shared. Never fails the build.
       - name: 年ごとのサムネを撮る
         timeout-minutes: 5

@@ -104,6 +104,13 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .sys h3{margin:0;font-size:1.05rem;line-height:1.4}.sys .big h3{font-size:1.6rem}
 .sys p{margin:0;font-weight:700;font-size:.92rem;font-variant-numeric:tabular-nums}.sys p b{font-size:1.6rem;margin-right:.1em}.sys .big p b{font-size:2.6rem;line-height:1.2}
 .boxes{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 6px}
+.plays i.both{background:linear-gradient(135deg,#FFFCF5 50%,var(--fink) 50%)}.plays i.no{background:rgb(26 26 34 / .1)}
+.days{margin-top:clamp(56px,8vw,100px)}
+.cal{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-width:900px}
+.cal li{display:grid;grid-template-columns:2.6em repeat(31,1fr);gap:4px;align-items:center}
+.cal li b{font-size:1.05rem;line-height:1}.cal small{font-size:.7em}
+.plays .cal i{width:100%;height:auto;aspect-ratio:1}
+.rv.cal i:not(.no){transform:scale(0);transition:transform .45s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--k)*5ms + .1s)}.rv.cal.in i:not(.no){transform:none}
 .how{margin:34px 0 0;font-size:.88rem;font-weight:700}
 .rv .boxes i{transform:scale(0);transition:transform .5s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--k)*9ms + .15s)}.rv.in .boxes i{transform:none}
 .ends{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr}
@@ -117,6 +124,12 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .ends b{display:block;font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.4rem,3.3vw,2.7rem);line-height:1.35;margin:4px 0 6px;overflow-wrap:anywhere;text-wrap:balance}
 .ends small{font-size:.9rem}
 .ends :focus-visible{outline-color:currentColor;outline-offset:-4px}
+.fan{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}
+.fan span{position:absolute;aspect-ratio:16/9;display:grid;place-items:center;padding:8px;background:#1A1A22;color:#FFFCF5;border:3px solid #FFFCF5;border-radius:3px;box-shadow:0 8px 22px rgb(0 0 0 / .34);overflow:hidden;
+  opacity:0;transform:translate(-50%,-50%) translate(var(--x),var(--y)) scale(.25);transition:transform .16s ease-in,opacity .16s}
+.fan.on span{opacity:1;transform:translate(-50%,-50%) rotate(var(--r));transition:transform .5s cubic-bezier(.16,1,.3,1) calc(var(--k)*28ms),opacity .2s calc(var(--k)*28ms)}
+.fan b{font-family:var(--f-mincho);font-weight:800;font-size:.82rem;line-height:1.4;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.fan img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .wall{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:22px 12px}
 .month{aspect-ratio:3/4;background:var(--fld);color:var(--fink);display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px 12px;font-family:var(--f-mincho);font-weight:800;align-self:start}
 .month b{font-size:clamp(3.4rem,8vw,5.4rem);line-height:1}.month b i{font-style:normal;font-size:.34em;margin-left:.1em}
@@ -173,7 +186,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
   .wall{grid-template-columns:repeat(3,1fr);gap:16px 8px}
   .month{padding:8px 9px}.month b{font-size:2.9rem}.month span{font-size:.82rem}
   .one .nm{font-size:.88rem;margin-top:5px}.one .t{font-size:.7rem}
-  .plays i{--b:14px}.boxes{gap:3px}.sys{grid-template-columns:1fr 1fr;gap:26px 18px}.sys .big h3{font-size:1.25rem}
+  .plays i{--b:14px}.boxes{gap:3px}.cal,.cal li{gap:2px}.cal li{grid-template-columns:2em repeat(31,1fr)}.cal li b{font-size:.8rem}.plays .cal i{width:100%;height:auto}.plays .cal i.see{border-width:1px}.sys{grid-template-columns:1fr 1fr;gap:26px 18px}.sys .big h3{font-size:1.25rem}
   .ends{grid-template-columns:1fr}.ends li{min-height:220px}.ends .egm{min-height:150px}
   .cast>li,.cast>li.b,.cast>li.a{grid-column:1/-1;grid-template-columns:40% 1fr;gap:16px;align-items:start}
   .cast>li.a{grid-template-columns:1fr}.a .log.long{columns:1}
@@ -327,6 +340,19 @@ const facesOf = y => [...new Set([...rankOf(y).map(r => r[0]), ...y.made.map(r =
    Then the last session of the year on each side, with the characters who played it. */
 const TAKU_SYS = {CoC:"クトゥルフ神話TRPG", emoklore:"エモクロアTRPG", dx3rd:"ダブルクロス", gaiacare:"ガイアケアTRPG", "マダミス":"マーダーミステリー", "トーキョーNOVA":"トーキョーN◎VA", "他システム":"そのほか"};
 const SIDES = [["PL", "pl", "PL"], ["GM", "gm", "GM"], ["見学", "see", "見学"]];
+/* The year as a calendar, one row per month: the days with a session, as PL, as GM or both. */
+function daysHTML(year, days){
+  const n = Object.keys(days || {}).length;
+  if (!n) return "";
+  const whole = new Date(year, 1, 29).getMonth() === 1 ? 366 : 365, two = v => String(v).padStart(2, "0");
+  const cls = {P: "pl", G: "gm", B: "both", "見": "see"}, has = v => Object.values(days).filter(x => x === v).length;
+  let k = 0;
+  const rows = Array.from({length: 12}, (_, m) => `<li><b>${m + 1}<small>月</small></b>${Array.from({length: new Date(year, m + 1, 0).getDate()}, (_, d) => { const v = days[two(m + 1) + two(d + 1)]; return `<i class="${cls[v] || "no"}"${v ? ` style="--k:${k++}" title="${m + 1}/${d + 1}"` : ""}></i>`; }).join("")}</li>`).join("");
+  return `<div class="days"><h2 id="daysh"><b>${n}</b>日、卓がありました</h2>
+    <p class="key"><span>${whole}日のうち <b>${Math.round(n / whole * 100)}%</b></span>${[["P", "PLの日"], ["G", "GMの日"], ["B", "両方の日"], ["見", "見学の日"]].filter(([v]) => has(v)).map(([v, l]) => `<span><i class="${cls[v]}"></i>${l} <b>${has(v)}</b></span>`).join("")}</p>
+    <ol class="cal" aria-hidden="true">${rows}</ol>
+    <p class="how">1マスが1日です。同じ日に何卓あっても1日と数えています。</p></div>`;
+}
 function playsHTML(year){
   const y = S.years[year];
   const rows = Object.entries(y?.systems || {}).map(([k, v]) => ({name: TAKU_SYS[k] || k, other: k === "他システム", order: y.order?.[k] || "", v: {PL: v.PL || 0, GM: (v.GM || 0) + (v.SGM || 0), "見学": v["見学"] || 0}}));
@@ -353,6 +379,7 @@ function playsHTML(year){
     <p class="key">${total.map(([x, c, l]) => `<span><i class="${c}"></i>${l} <b>${x}</b> ${pct(x)}</span>`).join("")}</p>
     <ul class="sys">${rows.map((r, i) => `<li${r.n > 40 ? ` class="big"` : ""}><h3>${esc(r.name)}</h3><p><b>${r.n}</b>卓 ${pct(r.n)}</p><div class="boxes" aria-hidden="true">${boxes(r)}</div><p class="pg">${say(r)}</p></li>`).join("")}</ul>
     <p class="how">1マスが1卓で、左上から遊んだ順に並んでいます。GMにはKP・DL・SKPも入ります。</p>
+    ${daysHTML(year, y.days)}
   </div></section>
   ${ends.length ? `<ul class="ends">${ends.join("")}</ul>` : ""}
   <div class="wrap">`;
@@ -381,18 +408,66 @@ function render(){
     <p class="lead">${year}年は<b>${made.length}人</b>を新しく作り、<b>${rank.length}人</b>が継続でシナリオに行きました。</p>
     ${playsHTML(year)}
     ${made.length ? `<h2>この年に作ったキャラクター</h2>
-    <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b>${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li><a class="one${r.p.lost ? " lost" : ""}" href="${linkOf(r.p)}">${pic(r.p)}<span class="nm">${esc(r.p.name)}</span><span class="t">${esc(r.name)}</span></a></li>`).join("")}`).join("")}</ul>` : ""}
+    <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b>${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li><a class="one${r.p.lost ? " lost" : ""}" data-fan="${esc(r.p.key)}" href="${linkOf(r.p)}">${pic(r.p)}<span class="nm">${esc(r.p.name)}</span><span class="t">${esc(r.name)}</span></a></li>`).join("")}`).join("")}</ul>` : ""}
     ${rank.length ? `<h2>続けて遊んだキャラクター</h2>
-    <ol class="cast">${rank.map(([p, l], i) => `<li class="${size(i)}${p.lost ? " lost" : ""}"><a href="${linkOf(p)}" tabindex="-1" aria-hidden="true">${pic(p)}</a><div><h3 class="who"><a href="${linkOf(p)}">${esc(p.name)}</a></h3><p class="times">この年に${l.length}回</p><ol class="log${l.length > 9 ? " long" : ""}">${l.map(r => `<li><span class="d">${md(r.date)}</span><span>${esc(r.name)}</span></li>`).join("")}</ol></div></li>`).join("")}</ol>` : ""}
+    <ol class="cast">${rank.map(([p, l], i) => `<li class="${size(i)}${p.lost ? " lost" : ""}"><a href="${linkOf(p)}" data-fan="${esc(p.key)}" tabindex="-1" aria-hidden="true">${pic(p)}</a><div><h3 class="who"><a href="${linkOf(p)}" data-fan="${esc(p.key)}">${esc(p.name)}</a></h3><p class="times">この年に${l.length}回</p><ol class="log${l.length > 9 ? " long" : ""}">${l.map(r => `<li><span class="d">${md(r.date)}</span><span>${esc(r.name)}</span></li>`).join("")}</ol></div></li>`).join("")}</ol>` : ""}
     ${keys.length > 1 ? `<h2>ほかの年</h2>` : ""}
   </div></main>
   <ul class="others">${keys.filter(k => k !== year).map(k => `<li><a href="year${k}/" style="--fld:${FLD[fldOf(k)]}"><b>${k}</b><span>${facesOf(years.get(k)).slice(0, 6).map(p => `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`).join("")}</span></a></li>`).join("")}</ul>
   <p class="home"><a href="gallery.html">← キャラクター一覧へ</a></p>
   ${FOOT}`;
+  fanData(y, year);
   photo(year, facesOf(y));
   reveal();
 }
 const FLD = ["#D98577", "#E0A23C", "#A79BD0", "#86AE8C", "#7CA9CB"];   // same order as body[data-y]
+
+/* Pointing at a character fans out the sessions they played that year around them: the 卓報告's cover, or the
+   scenario's name where there is none. Only for a mouse (or the keyboard); a tap goes to the character. */
+let FAN = new Map();
+function fanData(y, year){
+  FAN = new Map();
+  const add = (p, l) => FAN.set(p.key, [...l].sort((a, b) => a.date.localeCompare(b.date)).map(r => {
+    const near = p.sheets.flatMap(c => Object.entries(c.covers || {}).map(([t, src]) => ({src, same: t.startsWith(r.name), day: c.dates?.[t] === r.date})));
+    return {name: r.name, src: (near.find(x => x.same && x.day) || near.find(x => x.same) || near.find(x => x.day))?.src || ""};
+  }));
+  for (const r of y.made) add(r.p, [r]);
+  for (const [p, l] of y.cont) add(p, l);
+}
+const okCover = u => /^cover\/[0-9a-f]+\.webp$/.test(u);
+const MOUSE = matchMedia("(hover:hover)");
+let fanOf = null;
+function fanOut(el){
+  if (el === fanOf) return;
+  fanIn();
+  const all = FAN.get(el.dataset.fan) || [], from = (el.querySelector("img, .pic") || el.closest("li")?.querySelector(".pic"));
+  if (!all.length || !from) return;
+  const box = (from.closest(".pic") || from).getBoundingClientRect(), W = document.documentElement.clientWidth, H = innerHeight;
+  const list = all.length > 9 ? [...all.slice(0, 8), {more: all.length - 8}] : all;
+  const cw = Math.min(190, W * .2), ch = cw * 9 / 16, cx = box.left + box.width / 2, cy = box.top + box.height * .38;
+  const rx = box.width / 2 + cw * .42, ry = box.height * .38 + ch * .4, step = list.length > 1 ? Math.min(48, 210 / (list.length - 1)) : 0;
+  const keep = (v, half, max) => Math.max(half + 8, Math.min(max - half - 8, v));
+  const fan = document.createElement("div");
+  fan.className = "fan"; fan.setAttribute("aria-hidden", "true");
+  fan.innerHTML = list.map((s, i) => {
+    const deg = (i - (list.length - 1) / 2) * step, a = deg * Math.PI / 180;
+    const x = keep(cx + Math.sin(a) * rx, cw / 2, W), y = keep(cy - Math.cos(a) * ry, ch / 2, H);
+    return `<span style="left:${x}px;top:${y}px;width:${cw}px;--x:${cx - x}px;--y:${cy - y}px;--r:${deg * .16}deg;--k:${i}">${s.more ? `<b>ほか${s.more}卓</b>` : `<b>${esc(s.name)}</b>${okCover(s.src) ? `<img src="${s.src}" alt="" onerror="this.remove()">` : ""}`}</span>`;
+  }).join("");
+  document.body.append(fan);
+  fan.getBoundingClientRect();
+  fan.classList.add("on");
+  fanOf = el;
+}
+function fanIn(){
+  fanOf = null;
+  for (const f of document.querySelectorAll(".fan")){ f.classList.remove("on"); setTimeout(() => f.remove(), 220); }
+}
+addEventListener("pointerover", e => { if (e.pointerType !== "mouse" || !MOUSE.matches) return; const el = e.target.closest?.("[data-fan]"); el ? fanOut(el) : fanIn(); });
+document.documentElement.addEventListener("pointerleave", fanIn);
+addEventListener("focusin", e => { const el = e.target.closest?.("[data-fan]"); if (el && e.target.matches(":focus-visible")) fanOut(el); else fanIn(); });
+addEventListener("scroll", () => { if (fanOf) fanIn(); }, {passive: true});
+addEventListener("keydown", e => { if (e.key === "Escape") fanIn(); });
 
 /* The group photo: full-length pictures only (much taller than wide), the most played in the middle of the
    front row. Shapes are only known once the pictures have loaded, so they are looked at first. */
@@ -436,7 +511,7 @@ function lineup(list){
   const front = take(list, hf, w * .96), back = take(list.slice(front.length), hb, w * .86);
   const middle = l => l.reduce((o, s, i) => i % 2 ? [...o, s] : [s, ...o], []);   // the first in the middle, then right, left, …
   const F = middle(front), B = middle(back);
-  const fig = (s, i) => `<a class="fig${s.p.lost ? " lost" : ""}" href="${linkOf(s.p)}" tabindex="-1" aria-hidden="true" title="${esc(s.p.name)}" style="--i:${i};--ov:${-ov}px"><img src="${esc(photoOf(s.p))}" alt="" referrerpolicy="no-referrer"${readable(photoOf(s.p)) ? ` crossorigin="anonymous"` : ""}></a>`;
+  const fig = (s, i) => `<a class="fig${s.p.lost ? " lost" : ""}" href="${linkOf(s.p)}" data-fan="${esc(s.p.key)}" tabindex="-1" aria-hidden="true" title="${esc(s.p.name)}" style="--i:${i};--ov:${-ov}px"><img src="${esc(photoOf(s.p))}" alt="" referrerpolicy="no-referrer"${readable(photoOf(s.p)) ? ` crossorigin="anonymous"` : ""}></a>`;
   $("back").innerHTML = B.map(fig).join(""); $("front").innerHTML = F.map((s, i) => fig(s, i + 2)).join("");
   const names = l => l.map(s => `<a href="${linkOf(s.p)}">${esc(s.p.name)}</a>`).join("、");
   $("cap").hidden = false;
@@ -457,7 +532,7 @@ function reveal(){
       e.target.classList.add("in");
     }
   }, {rootMargin: "0px 0px -8% 0px"});
-  for (const el of document.querySelectorAll(".lead, h2, .key, .sys > li, .ends > li, .wall > li, .cast > li, .others > li")){ el.classList.add("rv"); io.observe(el); }
+  for (const el of document.querySelectorAll(".lead, h2, .key, .sys > li, .cal, .ends > li, .wall > li, .cast > li, .others > li")){ el.classList.add("rv"); io.observe(el); }
 }
 const oldHash = () => { const y = (location.hash.match(/^#(\d{4})$/) || [])[1]; if (y) location.replace(`year${y}/`); return !!y; };
 addEventListener("hashchange", oldHash);
