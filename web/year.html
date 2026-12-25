@@ -337,12 +337,12 @@ function playsHTML(year){
   const total = SIDES.map(([k, c, l]) => [rows.reduce((s, r) => s + r.v[k], 0), c, l]).filter(x => x[0]);
   const boxes = r => { let i = 0; return SIDES.map(([k, c]) => Array.from({length: r.v[k]}, () => `<i class="${c}" style="--k:${i++}"></i>`).join("")).join(""); };
   const say = r => SIDES.filter(([k]) => r.v[k]).map(([k,, l]) => `${l} ${r.v[k]}`).join("・");
-  const [ny, nm] = new Date(Date.now() + 9 * 3600e3).toISOString().split("-");
+  const [ny, nm, nd] = new Date(Date.now() + 9 * 3600e3).toISOString().split("-");
   const key = t => String(t).normalize("NFKC").replace(/\s+/g, "");
   const cast = l => S.people.filter(p => p.tabs.some(c => scenariosOf(c).some(x => x.date === l.date && key(l.title) && (key(x.name).startsWith(key(l.title)) || key(l.title).startsWith(key(x.name)))))).slice(0, 2);
   const ends = year < ny || nm === "12" ? ["PL", "GM"].filter(k => y.last?.[k]?.title).map(k => {
     const l = y.last[k], who = k === "PL" ? cast(l) : [];
-    return `<li class="${k === "PL" ? "epl" : "egm"}">${who.map(p => `<a href="${linkOf(p)}" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}<div><span>${k}卓納め　${md(l.date)}</span><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></li>`;
+    return `<li class="${k === "PL" ? "epl" : "egm"}">${who.map(p => `<a href="${linkOf(p)}" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}<div><span>${k}卓納め　${md(l.date)}${l.date > `${ny}-${nm}-${nd.slice(0, 2)}` ? "（予定）" : ""}</span><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></li>`;
   }) : [];
   return `</div>
   <section class="plays" aria-labelledby="playsh"><div class="wrap">

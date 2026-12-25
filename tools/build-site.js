@@ -355,7 +355,7 @@ async function runDates(token) {
   const out = new Map();
   try {
     const sessions = await allPages(token, TAKU_DB);
-    out.years = takuYears(sessions.map(pg => ({ date: prop(pg.properties["日付"]), system: prop(pg.properties["システム"]), role: prop(pg.properties["PL/GM"]), title: prop(pg.properties["シナリオ"]), created: pg.created_time })));
+    out.years = takuYears(sessions.map(pg => ({ date: prop(pg.properties["日付"]), system: prop(pg.properties["システム"]), role: prop(pg.properties["PL/GM"]), title: prop(pg.properties["シナリオ"]), created: pg.created_time })), await plannedSessions(token));
     const taku = new Map(sessions.map(pg => [pg.id.replace(/-/g, ""), prop(pg.properties["日付"])]));
     for (const pg of await allPages(token, RUNS_DB)) {
       const dates = (prop(pg.properties["卓報告"]) || []).map(id => taku.get(id));
@@ -374,10 +374,11 @@ async function runDates(token) {
 }
 // The 卓報告 of each year, up to today in Japan, for the yearly pages:
 //   systems  {"CoC": {PL: 87, GM: 84, SGM: 1, 見学: 1}}; KP and DL are GM, SKP is SGM
-//   last     the last session of the year as PL and as GM: {PL: {date, title}, GM: {date, title}}
+//   last     the last session of the year as PL and as GM: {PL: {date, title}, GM: {date, title}}; the days of
+//            plans (卓予定) that have no 卓報告 yet count here too, but not in the numbers
 //   unset    titles of the sessions whose PL/GM is empty, which are counted nowhere
 const TAKU_SIDE = { PL: "PL", GM: "GM", KP: "GM", DL: "GM", SKP: "SGM", "見学": "見学" };
-function takuYears(sessions, today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) {
+function takuYears(sessions, plans = [], today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) {
   const years = {};
   for (const { date, system, role, title, created } of sessions) {
     if (!date || date.slice(0, 10) > today) continue;
@@ -389,8 +390,36 @@ function takuYears(sessions, today = new Date(Date.now() + 9 * 3600e3).toISOStri
     const at = date.slice(0, 10) + (created || ""), was = y.last[side];
     if ((side === "PL" || side === "GM") && (!was || at > was.at)) y.last[side] = { date: date.slice(0, 10), title: title || "", at };
   }
+  for (const { date, roles, title } of plans) {
+    const y = years[date.slice(0, 4)], at = date + "~"; // on the same day, after a 卓報告
+    for (const side of y ? roles.map(r => TAKU_SIDE[r]) : [])
+      if ((side === "PL" || side === "GM") && !(y.last[side]?.at >= at)) y.last[side] = { date, title, at };
+  }
   for (const y of Object.values(years)) for (const l of Object.values(y.last)) delete l.at;
   return years;
+}
+// Every day of the plans in 卓予定 without a 卓報告: [{date, roles, title}]. The days are the rows of セッション日程
+// that are not 中止, or, for a plan without rows, its セッション日時. Plans that are 流卓 or 完了 are left out.
+const PLAN_DB = "2bb1b663c48f80c89b7ff591a58c0ef4", PLAN_DAYS_DB = "0b00b44ee8924605aee017867238d069";
+const dayInJapan = d => !d ? "" : d.length > 10 ? new Date(Date.parse(d) + 9 * 3600e3).toISOString().slice(0, 10) : d;
+function planDays(plans, days) {
+  const out = [];
+  for (const p of plans) {
+    if (p.reports.length || ["流卓", "完了"].includes(p.status)) continue;
+    const own = days.filter(d => d.plans.includes(p.id));
+    for (const date of (own.length ? own.filter(d => !d.off).map(d => d.date) : [p.date]).map(dayInJapan).filter(Boolean)) out.push({ date, roles: p.roles, title: p.title });
+  }
+  return out;
+}
+async function plannedSessions(token) {
+  try {
+    const plans = (await allPages(token, PLAN_DB)).map(pg => ({ id: pg.id.replace(/-/g, ""), title: prop(pg.properties["シナリオ名"]) || "", date: prop(pg.properties["セッション日時"]),
+      roles: prop(pg.properties["PL/GM"]) || [], status: pg.properties["状況"]?.status?.name || "", reports: prop(pg.properties["卓報告"]) || [] }));
+    const days = (await allPages(token, PLAN_DAYS_DB)).map(pg => ({ date: prop(pg.properties["日時"]), off: !!pg.properties["中止"]?.checkbox, plans: prop(pg.properties["卓"]) || [] }));
+    const out = planDays(plans, days);
+    console.log(`卓報告のない予定 ${out.length}日分を読みました`);
+    return out;
+  } catch (e) { console.log(`卓予定を読めませんでした (${e.message})。卓納めは卓報告だけから出します。`); return []; }
 }
 // The date and PL人数 of each of a sheet's シナリオ lines, from its 通過記録 rows
 // ({dates: {line: "YYYY-MM-DD"}, pls: {line: "4PL" | "不明"}, series: {line: "シリーズ名"}}).
@@ -468,4 +497,4 @@ const yearPageFor = (html, y) => html.replaceAll("シザキカノトの一年", 
   .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">');
 
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-else module.exports = { takuYears, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
+else module.exports = { takuYears, planDays, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
