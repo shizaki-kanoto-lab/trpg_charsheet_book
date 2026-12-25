@@ -66,10 +66,10 @@ async function showAllCount() {
     if (bulkMode) {
       const fresh = iaAll.filter(i => !existing.has(i.url)).length;
       $("sendAll").disabled = false;
-      setMsg(`全${iaAll.length}人（新規 ${fresh}人・追加済み ${iaAll.length - fresh}人）\n新規は追加し、追加済みはシナリオ欄に追記します。`);
+      setMsg(`全${iaAll.length}人（新規 ${fresh}人・追加済み ${iaAll.length - fresh}人）\n新規は追加し、追加済みはシナリオ欄への追記とロストの反映だけをします。`);
     } else if (items[0]?.url) {
       $("send").disabled = false;
-      setMsg(existing.has(items[0].url) ? "シート帳に追加済みです。送るとシナリオ欄に追記します。" : "シート帳にまだありません。送ると追加します。");
+      setMsg(existing.has(items[0].url) ? "シート帳に追加済みです。送るとシナリオ欄への追記とロストの反映をします。" : "シート帳にまだありません。送ると追加します。");
     }
   } catch (e) { setMsg(e.message, true); }
 }
@@ -81,7 +81,7 @@ async function send(list) {
   try {
     const r = await notionAddNew(notion.token, notion.db, list.map(notionRecordFromItem), (done, total) =>
       setMsg(`${done} / ${total} 人を保存しました…\nこの画面を閉じると止まります。もう一度押せば続きから追加します。`));
-    const parts = [`${r.added}人を追加しました`, r.updated ? `追加済みの${r.updated}人にシナリオを追記しました` : "",
+    const parts = [`${r.added}人を追加しました`, r.scenarios ? `追加済みの${r.scenarios}人にシナリオを追記しました` : "", r.lost.length ? `ロストにしました: ${r.lost.join("、")}` : "",
       r.skipped - r.updated > 0 ? `追加済みの${r.skipped - r.updated}人はそのままです` : "", r.failed.length ? `${r.failed.length}人は失敗しました: ${r.failed.map(f => f.name).join("、")}` : "", r.stopped || ""];
     setMsg(parts.filter(Boolean).join("\n"), !!(r.stopped || r.failed.length));
     showAllCount.cache = null;
@@ -122,7 +122,7 @@ async function rerun(list, btn) {
       resetRerun();
       try {
         await runsApplyUpdate(notion.token, plan, (d, n) => setMsg(`Notionに書き込んでいます… ${d} / ${n}\nこの画面を閉じると止まります。もう一度押せば続きから直します。`));
-        setMsg([plan.sheets.length && `シート帳のシナリオ欄に追記しました: ${plan.sheets.length}人`, plan.add.length && `通過記録に追加しました: ${plan.add.length}件`,
+        setMsg([plan.sheets.length && `シート帳を直しました: ${plan.sheets.length}人`, plan.add.length && `通過記録に追加しました: ${plan.add.length}件`,
           plan.refresh.length && `通過記録を直しました: ${plan.refresh.length}件`].filter(Boolean).join("\n"));
       } catch (e) { setMsg("途中で書き込めなくなりました: " + explain(e), true); }
       showAllCount.cache = null;
@@ -141,7 +141,7 @@ async function rerun(list, btn) {
       rerunPlan = { btn, plan };
       btn.textContent = `この${n}件を書き込む`;
       setMsg([`直すところ ${n}件（もう一度押すと書き込みます）`,
-        part("シート帳のシナリオ欄に追記:", plan.sheets.map(s => `${s.label}\n  ` + s.what.join("\n  "))),
+        part("シート帳を直す（シナリオ欄に追記・ロスト）:", plan.sheets.map(s => `${s.label}\n  ` + s.what.join("\n  "))),
         part("通過記録に追加:", plan.add.map(runsLabel)),
         part("通過記録を直す:", plan.refresh.map(c => `${c.label}\n  ` + c.what.join("\n  "))), ...notes].filter(Boolean).join("\n"));
     } catch (e) { setMsg("確かめられませんでした: " + explain(e), true); }

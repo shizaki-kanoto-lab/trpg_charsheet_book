@@ -61,7 +61,7 @@ async function notionExistingUrls(token, db) {
       const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
       const name = (page.properties?.["名前"]?.title || []).map(t => t.plain_text ?? t.text?.content ?? "").join("");
       urls.sheets.push({ name, system: page.properties?.["システム"]?.select?.name || "", url: u || "", lines });
-      if (u) urls.set(u, { id: page.id, scenarios: lines });
+      if (u) urls.set(u, { id: page.id, scenarios: lines, lost: page.properties?.["状態"]?.select?.name === "ロスト" });
     }
     cursor = r.has_more ? r.next_cursor : null;
   } while (cursor);
@@ -357,6 +357,12 @@ function notionBlocks(r) {
   return blocks;
 }
 
+// What an update of a sheet already there writes: its シナリオ欄 (lines, or false) and 状態 ロスト.
+const notionUpdateProps = (lines, lost) => ({
+  ...(lines ? { "シナリオ": { rich_text: notionRich(lines.join("\n")) } } : {}),
+  ...(lost ? { "状態": { select: { name: "ロスト" } } } : {}),
+});
+
 async function notionCreateSheet(token, db, record) {
   return notionRequest(token, "/pages", {
     parent: { database_id: db },
@@ -366,19 +372,23 @@ async function notionCreateSheet(token, db, record) {
 }
 
 // Adds only the records whose URL is not yet in the database. Safe to run again after an interruption.
-// A sheet already there only gets the scenarios (passed scenarios, scenario tags) it is missing;
+// A sheet already there only gets the scenarios (passed scenarios, scenario tags) it is missing, and
+// 状態 ロスト once the source sheet says so (never back to 生存: that may have been set by hand);
 // nothing else on its page changes.
 async function notionAddNew(token, db, records, onProgress = () => {}) {
   const existing = await notionExistingUrls(token, db);
   const fresh = records.filter(r => !r.url || !existing.has(r.url));
-  const result = { total: records.length, skipped: records.length - fresh.length, added: 0, updated: 0, failed: [], stopped: null };
+  const result = { total: records.length, skipped: records.length - fresh.length, added: 0, updated: 0, scenarios: 0, lost: [], failed: [], stopped: null };
   for (const record of records.filter(r => r.url && existing.has(r.url))) {
     const page = existing.get(record.url);
     const merged = notionUpdateScenarios(page.scenarios, record, existing.sheets);   // what is in Notion wins
-    if (merged.join("\n") === page.scenarios.join("\n")) continue;
+    const more = merged.join("\n") !== page.scenarios.join("\n"), lost = record.lost && !page.lost;
+    if (!more && !lost) continue;
     try {
-      await notionRequest(token, `/pages/${page.id}`, { properties: { "シナリオ": { rich_text: notionRich(merged.join("\n")) } } }, "PATCH");
+      await notionRequest(token, `/pages/${page.id}`, { properties: notionUpdateProps(more && merged, lost) }, "PATCH");
       result.updated++;
+      if (more) result.scenarios++;
+      if (lost) result.lost.push(record.name);
     } catch (e) {
       if (e.fatal) { result.stopped = e.message; return result; }
       result.failed.push({ name: record.name, url: record.url, message: e.message });
@@ -400,5 +410,5 @@ async function notionAddNew(token, db, records, onProgress = () => {}) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { notionNameRuby, NOTION_DEFAULT_DB, NOTION_GAP_MS, NOTION_META_TAG, notionCleanTag, notionRequest, notionSleep, notionDbId, notionExistingUrls, notionMergeScenarios, notionUpdateScenarios, notionLeftoverLine, notionScenarios, notionScenarioWithHo, notionSoloSplit, notionScenarioKey, notionSplitHo, notionSameScenario, notionSameHo, notionRich, notionRecordFromItem, notionRecordFromDoc, notionProperties, notionBlocks, notionAddNew };
+  module.exports = { notionUpdateProps, notionNameRuby, NOTION_DEFAULT_DB, NOTION_GAP_MS, NOTION_META_TAG, notionCleanTag, notionRequest, notionSleep, notionDbId, notionExistingUrls, notionMergeScenarios, notionUpdateScenarios, notionLeftoverLine, notionScenarios, notionScenarioWithHo, notionSoloSplit, notionScenarioKey, notionSplitHo, notionSameScenario, notionSameHo, notionRich, notionRecordFromItem, notionRecordFromDoc, notionProperties, notionBlocks, notionAddNew };
 }

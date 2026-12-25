@@ -6,7 +6,7 @@
 if (typeof module !== "undefined" && typeof notionRequest === "undefined") {
   // Node: bring notion.js's helpers into this file's scope.
   // eslint-disable-next-line no-global-assign
-  ({ NOTION_GAP_MS, notionRequest, notionSleep, notionSplitHo, notionScenarioKey, notionSameScenario, notionSameHo, notionUpdateScenarios, notionLeftoverLine, notionRich } = require("./notion.js"));
+  ({ NOTION_GAP_MS, notionRequest, notionSleep, notionSplitHo, notionScenarioKey, notionSameScenario, notionSameHo, notionUpdateScenarios, notionUpdateProps, notionLeftoverLine, notionRich } = require("./notion.js"));
 }
 
 const RUNS_DB = "ad4ce7ad957d4f28ab6a94f427beec56";
@@ -97,6 +97,7 @@ async function runsLoad(token, sheetDb) {
   const sheets = (await runsAllPages(token, sheetDb)).map(pg => ({
     id: runsBare(pg.id), name: runsProp(pg.properties["名前"]) || "", system: runsProp(pg.properties["システム"]) || "",
     site: runsProp(pg.properties["サイト"]) || "", url: runsProp(pg.properties["元シート"]) || "",
+    lost: runsProp(pg.properties["状態"]) === "ロスト",
     lines: String(runsProp(pg.properties["シナリオ"]) || "").split("\n").map(s => s.trim()).filter(Boolean),
   }));
   const taku = (await runsAllPages(token, TAKU_DB)).map(pg => ({
@@ -290,7 +291,8 @@ async function runsApplyRefresh(token, changes, onEach) {
 
 // The extension's 取り直し button: everything the source sheets (records, see notionRecordFromItem)
 // have that Notion lacks. Nothing is written until runsApplyUpdate.
-//   sheets   the sheet book's シナリオ欄, with the scenarios added on the source sheet since
+//   sheets   the sheet book's シナリオ欄, with the scenarios added on the source sheet since,
+//            and 状態 ロスト when the source sheet has become lost (never back to 生存)
 //   add      通過記録 pages to make (those that tie to 卓報告); unlinked: lines that tie to none
 //   refresh  pages already there to bring up to date (as runsPlanRefresh)
 //   missing  records not in the sheet book yet
@@ -302,8 +304,9 @@ async function runsPlanUpdate(token, sheetDb, records, soloOf = {}) {
     const s = rec.url && data.sheets.find(x => x.url === rec.url);
     if (!s) { missing.push(rec.name); continue; }
     const lines = notionUpdateScenarios(s.lines, rec, data.sheets);
-    if (lines.join("\n") === s.lines.join("\n")) continue;
-    sheets.push({ id: s.id, label: `${s.name}（${s.system}）`, lines, what: lines.filter(l => !s.lines.includes(l)) });
+    const more = lines.join("\n") !== s.lines.join("\n"), lost = !!rec.lost && !s.lost;
+    if (!more && !lost) continue;
+    sheets.push({ id: s.id, label: `${s.name}（${s.system}）`, lines: more && lines, lost, what: [...lines.filter(l => !s.lines.includes(l)), ...(lost ? ["状態：生存 → ロスト"] : [])] });
     s.lines = lines;   // the 通過記録 below is planned from the シナリオ欄 as it will be
   }
   const want = new Set(records.map(r => r.url).filter(Boolean));
@@ -314,7 +317,7 @@ async function runsApplyUpdate(token, plan, onEach = () => {}) {
   const total = plan.sheets.length + plan.add.length + plan.refresh.length;
   let done = 0;
   for (const s of plan.sheets) {
-    await notionRequest(token, `/pages/${s.id}`, { properties: { "シナリオ": { rich_text: notionRich(s.lines.join("\n")) } } }, "PATCH");
+    await notionRequest(token, `/pages/${s.id}`, { properties: notionUpdateProps(s.lines, s.lost) }, "PATCH");
     await notionSleep(NOTION_GAP_MS);
     onEach(++done, total);
   }
