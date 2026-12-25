@@ -323,20 +323,20 @@ const pic = p => `<span class="pic"><span class="ini" aria-hidden="true">${esc([
 const rankOf = y => [...y.cont].sort((a, b) => b[1].length - a[1].length || kana(a[0], b[0]));
 const facesOf = y => [...new Set([...rankOf(y).map(r => r[0]), ...y.made.map(r => r.p)])].filter(p => okImg(p.face.image) && !p.lost);
 
-/* The year's sessions (卓報告) as one square each, by system: light as PL, dark as GM, an outline for 見学.
+/* The year's sessions (卓報告) as one square each, by system and in the order played: light as PL, dark as GM, an outline for 見学.
    Then the last session of the year on each side, with the characters who played it. */
 const TAKU_SYS = {CoC:"クトゥルフ神話TRPG", emoklore:"エモクロアTRPG", dx3rd:"ダブルクロス", gaiacare:"ガイアケアTRPG", "マダミス":"マーダーミステリー", "トーキョーNOVA":"トーキョーN◎VA", "他システム":"そのほか"};
 const SIDES = [["PL", "pl", "PL"], ["GM", "gm", "GM"], ["見学", "see", "見学"]];
 function playsHTML(year){
   const y = S.years[year];
-  const rows = Object.entries(y?.systems || {}).map(([k, v]) => ({name: TAKU_SYS[k] || k, other: k === "他システム", v: {PL: v.PL || 0, GM: (v.GM || 0) + (v.SGM || 0), "見学": v["見学"] || 0}}));
+  const rows = Object.entries(y?.systems || {}).map(([k, v]) => ({name: TAKU_SYS[k] || k, other: k === "他システム", order: y.order?.[k] || "", v: {PL: v.PL || 0, GM: (v.GM || 0) + (v.SGM || 0), "見学": v["見学"] || 0}}));
   for (const r of rows) r.n = r.v.PL + r.v.GM + r.v["見学"];
   rows.sort((a, b) => a.other - b.other || b.n - a.n || a.name.localeCompare(b.name, "ja"));
   const n = rows.reduce((s, r) => s + r.n, 0);
   if (!n) return "";
   const pct = x => x / n < .01 ? "1%未満" : `${Math.round(x / n * 100)}%`;
   const total = SIDES.map(([k, c, l]) => [rows.reduce((s, r) => s + r.v[k], 0), c, l]).filter(x => x[0]);
-  const boxes = r => { let i = 0; return SIDES.map(([k, c]) => Array.from({length: r.v[k]}, () => `<i class="${c}" style="--k:${i++}"></i>`).join("")).join(""); };
+  const boxes = r => [...r.order].map((x, i) => `<i class="${{P: "pl", G: "gm"}[x] || "see"}" style="--k:${i}"></i>`).join("");
   const say = r => SIDES.filter(([k]) => r.v[k]).map(([k,, l]) => `${l} ${r.v[k]}`).join("・");
   const [ny, nm] = new Date(Date.now() + 9 * 3600e3).toISOString().split("-");
   const key = t => String(t).normalize("NFKC").replace(/\s+/g, "");
@@ -350,7 +350,7 @@ function playsHTML(year){
     <h2 id="playsh"><b>${n}</b>卓、遊びました</h2>
     <p class="key">${total.map(([x, c, l]) => `<span><i class="${c}"></i>${l} <b>${x}</b> ${pct(x)}</span>`).join("")}</p>
     <ul class="sys">${rows.map((r, i) => `<li${r.n > 40 ? ` class="big"` : ""}><h3>${esc(r.name)}</h3><p><b>${r.n}</b>卓 ${pct(r.n)}</p><div class="boxes" aria-hidden="true">${boxes(r)}</div><p class="pg">${say(r)}</p></li>`).join("")}</ul>
-    <p class="how">1マスが1卓です。GMにはKP・DL・SKPも入ります。</p>
+    <p class="how">1マスが1卓で、左上から遊んだ順に並んでいます。GMにはKP・DL・SKPも入ります。</p>
   </div></section>
   ${ends.length ? `<ul class="ends">${ends.join("")}</ul>` : ""}
   <div class="wrap">`;

@@ -383,19 +383,22 @@ async function runDates(token) {
 }
 // The 卓報告 of each year, up to today in Japan, for the yearly pages:
 //   systems  {"CoC": {PL: 87, GM: 84, SGM: 1, 見学: 1}}; KP and DL are GM, SKP is SGM
+//   order    each system's sessions by date, one letter each: {"CoC": "PGGP見"} (P: PL, G: GM and SGM, 見: 見学)
 //   last     the last session of the year as PL and as GM: {PL: {date, title}, GM: {date, title}}; the days of
 //            plans (卓予定) that have no 卓報告 yet count here too (plan: true), but not in the numbers. GM also has image
 //   unset    titles of the sessions whose PL/GM is empty, which are counted nowhere
 const TAKU_SIDE = { PL: "PL", GM: "GM", KP: "GM", DL: "GM", SKP: "SGM", "見学": "見学" };
 function takuYears(sessions, plans = [], today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) {
   const years = {};
-  for (const { date, system, role, title, created, id } of sessions) {
+  const when = s => (s.date || "").slice(0, 10) + (s.created || "");
+  for (const { date, system, role, title, created, id } of [...sessions].sort((a, b) => when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0)) {
     if (!date || date.slice(0, 10) > today) continue;
-    const y = years[date.slice(0, 4)] ||= { systems: {}, last: {}, unset: [] };
+    const y = years[date.slice(0, 4)] ||= { systems: {}, order: {}, last: {}, unset: [] };
     const side = TAKU_SIDE[role];
     if (!side) { y.unset.push(title || "名前なし"); continue; }
     const of = y.systems[system || "他システム"] ||= {};
     of[side] = (of[side] || 0) + 1;
+    y.order[system || "他システム"] = (y.order[system || "他システム"] || "") + (side === "SGM" ? "G" : side[0]);
     const at = date.slice(0, 10) + (created || ""), was = y.last[side];
     if ((side === "PL" || side === "GM") && (!was || at > was.at)) y.last[side] = { date: date.slice(0, 10), title: title || "", at, ...(id ? { id } : {}) };
   }
