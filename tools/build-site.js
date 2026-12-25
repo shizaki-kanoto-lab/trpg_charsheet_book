@@ -154,7 +154,7 @@ async function kedamonoBody(token, pageId) {
     cursor = r.has_more ? r.next_cursor : null;
     await notionSleep(NOTION_GAP_MS);
   } while (cursor);
-  const names = [];
+  const names = [], dates = {};   // dates: scenario name -> its 卓報告's 日付 (the earliest when linked twice)
   for (const id of ids) {
     try {
       const page = await notionRequest(token, `/pages/${id}`);
@@ -164,9 +164,11 @@ async function kedamonoBody(token, pageId) {
       const title = Object.values(page.properties || {}).find(p => p.type === "title");
       const name = text(title?.title).trim();
       if (name && !names.includes(name)) names.push(name);
+      const date = prop(page.properties["日付"]) || "";
+      if (name && date && (!dates[name] || date < dates[name])) dates[name] = date;
     } catch (e) { console.log(`リンク先の卓報告を読めませんでした: ${id} (${e.message})`); }
   }
-  return { scenarios: names, picture };
+  return { scenarios: names, dates, picture };
 }
 
 // ほうかご探報 characters live in their own Notion database ("ほうかご探報"): one page per PC,
@@ -296,7 +298,7 @@ async function kedamonoChars(token) {
       .filter(([, v]) => v).map(([label, value]) => ({ label, value }));
     out.push({
       id: page.url, name: get("ケダモノ名") || "", ruby: "", system: "ケダモノオペラ", sourceSite: "Notion", sourceUrl: "",
-      image, summary: get("ケダモノ種") || "", tags: body.scenarios, resources: [], stats: [], skills: [], profile,
+      image, summary: get("ケダモノ種") || "", tags: body.scenarios, ...(Object.keys(body.dates).length ? { dates: body.dates } : {}), resources: [], stats: [], skills: [], profile,
       updatedAt: Date.parse(page.last_edited_time) || 0, galleryHidden: false,
       notes: String(get("設定・メモ") || "").trim(), palette: "", piece: null,
     });
