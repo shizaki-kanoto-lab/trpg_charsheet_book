@@ -72,15 +72,11 @@ a{color:inherit} img{display:block}
 .row{position:absolute;left:50%;display:flex;align-items:flex-end;justify-content:center;transform:translateX(-50%);width:max-content}
 .row.back{bottom:13%;height:60%;z-index:1}
 .row.front{bottom:3.5%;height:68%;z-index:2}
-.gone{position:absolute;top:84px;display:grid;grid-template-columns:repeat(2,auto);gap:10px}.gone.r{right:max(20px,2.4vw)}.gone.l{left:max(20px,2.4vw)}
-.gone a{position:relative;display:block;width:clamp(54px,5.4vw,76px);aspect-ratio:4/5;border-radius:50%;overflow:hidden;background:#EDE8DE;box-shadow:0 0 0 3px #FFFCF5,0 6px 14px rgb(0 0 0 / .26)}
-.gone img{position:absolute;left:50%;top:0;transform:translateX(-50%);width:110%;max-width:none;height:auto;filter:grayscale(1)}
-/* On a low stage (the shared picture too) the front row would stand before the frames: one row along the top instead. */
-@media (min-width:900px) and (max-height:780px){.gones{position:absolute;top:14px;right:84px;display:flex;gap:10px}.gone{display:contents}.gone a{width:50px}}
 .fig{display:block;height:100%;flex:none;margin:0 var(--ov,-14px);position:relative;pointer-events:none}
 .fig img{height:100%;width:auto;pointer-events:auto;filter:drop-shadow(0 10px 9px rgb(0 0 0 / .28));transform-origin:50% 100%;transition:transform .45s cubic-bezier(.16,1,.3,1)}
 .row.back .fig img{filter:drop-shadow(0 10px 9px rgb(0 0 0 / .22)) brightness(.94)}
-.fig.lost img{filter:grayscale(1) drop-shadow(0 10px 9px rgb(0 0 0 / .28))}
+.fig.cut img{-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent)}
+.row .fig.lost img{filter:grayscale(1) drop-shadow(0 10px 9px rgb(0 0 0 / .28))}
 @media (hover:hover){.fig:hover{z-index:5}.fig:hover img{transform:scale(1.035)}}
 @media (prefers-reduced-motion:no-preference){
   .fig{animation:stand .9s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i)*70ms)}
@@ -186,7 +182,6 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 @media (max-width:640px){
   .stage{height:clamp(480px,80svh,680px)}
   .stage h1{font-size:39vw;top:74px}
-  .gones{position:absolute;top:62px;left:16px;right:16px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.gone{display:contents}.gone a{width:28px;box-shadow:0 0 0 2px #FFFCF5}
   .years{gap:0;padding-right:70px}.years a{padding:9px 5px;font-size:.92rem}
   .row.front{height:52%}.row.back{height:47%;bottom:15%}
   .wall{grid-template-columns:repeat(3,1fr);gap:16px 8px}
@@ -342,20 +337,11 @@ const pic = p => `<span class="pic"><span class="ini" aria-hidden="true">${esc([
 const rankOf = y => [...y.cont].sort((a, b) => b[1].length - a[1].length || kana(a[0], b[0]));
 const facesOf = y => [...new Set([...rankOf(y).map(r => r[0]), ...y.made.map(r => r.p)])].filter(p => okImg(p.face.image) && !p.lost);
 
-/* Those lost in the year (the last scenario they played is in it), in that order. They are not among the people
-   standing: like someone missing on the day of a class photo, each has a round frame at the top. */
+/* Those lost in the year (the last scenario they played is in it), in that order: they stand in the
+   group photo too, in grey. */
 const lostOf = year => S.people.filter(p => p.lost && okImg(p.face.image))
   .map(p => ({p, last: p.sheets.flatMap(scenariosOf).map(x => x.date).filter(Boolean).sort().at(-1) || ""}))
   .filter(x => x.last.startsWith(year)).sort((a, b) => a.last.localeCompare(b.last)).map(x => x.p);
-// Closer to the face the taller the picture is.
-const toFace = i => { i.style.width = `${Math.max(1.1, 1 / (i.naturalWidth / i.naturalHeight)) * 100}%`; };
-function lostHTML(year){
-  // Up to four on the right; more are shared between the two sides, read from the left like the names below.
-  const all = lostOf(year), cut = all.length > 4 ? Math.floor(all.length / 2) : 0, left = all.slice(0, cut), right = all.slice(cut);
-  const side = (l, c) => l.length ? `<div class="gone ${c}">${l.map(p => `<a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}" tabindex="-1" aria-hidden="true" title="${esc(p.name)}"><img src="${esc(p.face.image)}" alt="" fetchpriority="low" referrerpolicy="no-referrer" onload="toFace(this)" onerror="this.remove()"></a>`).join("")}</div>` : "";
-  return all.length ? `<div class="gones">${side(left, "l")}${side(right, "r")}</div>` : "";
-}
-
 /* The year's sessions (卓報告) as one square each, by system and in the order played: light as PL, dark as GM, an outline for 見学.
    Then the last session of the year on each side, with the characters who played it. */
 const TAKU_SYS = {CoC:"クトゥルフ神話TRPG", emoklore:"エモクロアTRPG", dx3rd:"ダブルクロス", gaiacare:"ガイアケアTRPG", "マダミス":"マーダーミステリー", "トーキョーNOVA":"トーキョーN◎VA", "他システム":"そのほか"};
@@ -425,7 +411,6 @@ function render(){
   <header class="stage">
     <nav class="years wrap" aria-label="年">${keys.map(k => `<a href="year${k}/"${k === year ? ` aria-current="page"` : ""}>${k}</a>`).join("")}</nav>
     <h1>${year}<small>年のシザキカノトのTRPGキャラクター</small></h1>
-    ${lostHTML(year)}
     <div class="row back" id="back"></div><div class="row front" id="front"></div>
   </header>
   <div class="cap" id="cap" hidden></div>
@@ -500,7 +485,7 @@ addEventListener("keydown", e => { if (e.key === "Escape") fanIn(); });
    front row. Shapes are only known once the pictures have loaded, so they are looked at first. */
 // A picture with a background of its own would stand there as a white board: its top corners tell, where the
 // site lets its pixels be read (いあきゃら).
-const readable = u => /^https:\/\/image\.iaproject\.app\//.test(u);
+const readable = u => /^https:\/\/image\.iaproject\.app\/|^img\//.test(u);
 function boxed(i){
   try {
     const c = document.createElement("canvas"); c.width = c.height = 32;
@@ -510,43 +495,108 @@ function boxed(i){
 }
 // The face, or another sheet's picture when only that one can be checked.
 const photoOf = p => readable(p.face.image) ? p.face.image : p.sheets.map(c => c.image).find(u => okImg(u) && readable(u)) || p.face.image;
-const shape = p => new Promise(ok => {
-  const i = new Image(); i.referrerPolicy = "no-referrer"; if (readable(photoOf(p))) i.crossOrigin = "anonymous";
-  const t = setTimeout(() => ok(null), 10000);
-  i.onload = () => { clearTimeout(t); ok(readable(photoOf(p)) && boxed(i) ? null : {p, r: i.naturalWidth / i.naturalHeight}); };
-  i.onerror = () => { clearTimeout(t); ok(null); };
-  i.src = photoOf(p);
+// Where the pixels are read the address is another one: the copy the browser keeps from a plain <img> can't be read.
+const own = u => u + (u.includes("?") ? "&" : "?") + "photo=1";
+// A picture that fails or hangs is asked for once more: the photo should not lack someone for one bad answer.
+const load = (src, cors, ms = 9000, again = 1) => new Promise((ok, no) => {
+  const i = new Image(); i.referrerPolicy = "no-referrer"; if (cors) i.crossOrigin = "anonymous";
+  const bad = () => { clearTimeout(t); i.onload = i.onerror = null; again ? setTimeout(() => load(src + (cors ? "2" : ""), cors, ms, again - 1).then(ok, no), 400) : no(); };
+  const t = setTimeout(bad, ms);
+  i.onload = () => { clearTimeout(t); ok(i); }; i.onerror = bad;
+  i.src = src;
 });
+const shape = async p => {
+  const u = photoOf(p), can = readable(u), i = await load(can ? own(u) : u, can).catch(() => null);
+  return !i || can && boxed(i) ? null : {p, r: i.naturalWidth / i.naturalHeight, src: i.src};
+};
+/* Someone lost in the year is in the photo whatever their picture is like: a plain background is taken out from the
+   top corners inwards, the empty margins go, and `cut` says the body is cut off at the bottom (not a full-length one). */
+const cutout = p => load(own(photoOf(p)), true).then(i => new Promise(ok => {
+    try {
+      const k = Math.min(1, 1000 / i.naturalHeight), w = Math.round(i.naturalWidth * k), h = Math.round(i.naturalHeight * k);
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const g = c.getContext("2d", {willReadFrequently: true}); g.drawImage(i, 0, 0, w, h);
+      const im = g.getImageData(0, 0, w, h), d = im.data;
+      const far = (a, b) => Math.hypot(d[a] - d[b], d[a + 1] - d[b + 1], d[a + 2] - d[b + 2]);
+      const at = (x, y) => (y * w + x) * 4, top = [at(2, 2), at(w - 3, 2)];
+      if (top.every(a => d[a + 3] > 250)){
+        const bg = [...top, ...[at(2, h - 3), at(w - 3, h - 3)].filter(a => Math.min(d[a], d[a + 1], d[a + 2]) > 225)].map(a => [d[a], d[a + 1], d[a + 2]]);
+        const like = a => bg.some(b => Math.hypot(d[a] - b[0], d[a + 1] - b[1], d[a + 2] - b[2]) < 48);
+        const seen = new Uint8Array(w * h), todo = [];
+        const add = n => { if (!seen[n] && like(n * 4)){ seen[n] = 1; todo.push(n); } };
+        for (let x = 0; x < w; x++) add(x);
+        for (let y = 0; y < h; y++){ add(y * w); add(y * w + w - 1); }
+        while (todo.length){
+          const n = todo.pop(), x = n % w;
+          for (const m of [x ? n - 1 : -1, x < w - 1 ? n + 1 : -1, n - w, n + w]) if (m >= 0 && m < w * h && !seen[m] && far(n * 4, m * 4) < 14) add(m);
+        }
+        for (let n = 0; n < w * h; n++) if (seen[n]) d[n * 4 + 3] = 0;
+        g.putImageData(im, 0, 0);
+      }
+      let x0 = w, x1 = 0, y0 = h, y1 = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[at(x, y) + 3] > 40){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+      const cw = x1 - x0 + 1, ch = y1 - y0 + 1; let foot = 0;
+      for (let x = x0; x <= x1; x++) if (d[at(x, Math.max(y0, y1 - 3)) + 3] > 40) foot++;
+      const o = document.createElement("canvas"); o.width = cw; o.height = ch; o.getContext("2d").drawImage(c, x0, y0, cw, ch, 0, 0, cw, ch);
+      o.toBlob(b => ok(b ? {p, r: cw / ch, src: URL.createObjectURL(b), cut: foot / cw > .4 && cw / ch > .42} : null));
+    } catch { ok(null); }
+  })).catch(() => null);
 let shown = "";
 async function photo(year, faces){
   shown = year;
-  const isTall = s => s.r > .25 && s.r < .56;
+  const isTall = s => s.r > .25 && s.r < .56, gone = Promise.all(lostOf(year).map(cutout));
   let seen = (await Promise.all(faces.slice(0, 18).map(shape))).filter(Boolean);
   // Not enough for two rows: look further down the list (a year of mostly bust pictures, such as 2023).
   for (let i = 18; shown === year && i < faces.length && seen.filter(isTall).length < (i < 34 ? 12 : 7); i += 16)
     seen = seen.concat((await Promise.all(faces.slice(i, i + 16).map(shape))).filter(Boolean));
+  const lost = (await gone).filter(Boolean);
   if (shown !== year || !$("front")) return;
-  const tall = seen.filter(isTall);
-  lineup(tall.length > 2 ? tall : seen);
-  $("front").parentNode.lineup = tall.length > 2 ? tall : seen;
+  const tall = seen.filter(isTall), st = $("front").parentNode;
+  st.lineup = [tall.length > 2 ? tall : seen, lost, tall.length > 2];
+  lineup(...st.lineup);
 }
-function lineup(list){
+/* `alive` in order of importance, `lost` all of them; `tall`: the year has full-length pictures enough for them to stand. */
+function lineup(alive, lost, tall){
   const st = $("front").parentNode, w = st.clientWidth, h = st.clientHeight, phone = w <= 640;
-  const hf = h * (phone ? .52 : .68), hb = h * (phone ? .47 : .6), ov = phone ? 16 : 14;
-  // Take as many as the width holds, the front row first.
-  const take = (from, height, room) => { let x = 0; const out = []; for (const s of from){ const d = s.r * height - ov * 2; if (out.length && x + d > room) break; x += d; out.push(s); } return out; };
-  const front = take(list, hf, w * .96), back = take(list.slice(front.length), hb, w * .86);
   const middle = l => l.reduce((o, s, i) => i % 2 ? [...o, s] : [s, ...o], []);   // the first in the middle, then right, left, …
-  const F = middle(front), B = middle(back);
-  const fig = (s, i) => `<a class="fig${s.p.lost ? " lost" : ""}" href="${linkOf(s.p)}" target="_blank" rel="noopener" data-fan="${esc(s.p.key)}" tabindex="-1" aria-hidden="true" title="${esc(s.p.name)}" style="--i:${i};--ov:${-ov}px"><img src="${esc(photoOf(s.p))}" alt="" referrerpolicy="no-referrer"${readable(photoOf(s.p)) ? ` crossorigin="anonymous"` : ""}></a>`;
-  $("back").innerHTML = B.map(fig).join(""); $("front").innerHTML = F.map((s, i) => fig(s, i + 2)).join("");
+  // The lost stand among the others, spread over the row.
+  const mix = (a, b) => { const o = middle(a), n = o.length; b.forEach((s, i) => o.splice(Math.round((i + .5) * n / b.length) + i, 0, s)); return o; };
+  let F, B, row;
+  if (tall){
+    const hf = h * (phone ? .52 : .68), hb = h * (phone ? .47 : .6), ov = phone ? 16 : 14;
+    const wide = (s, height) => s.r * height * (s.k || 1) - ov * 2, sum = (l, height) => l.reduce((x, s) => x + wide(s, height), 0);
+    // Take as many as the width holds, the front row first.
+    const take = (from, height, room, least) => { let x = 0; const out = []; for (const s of from){ const d = wide(s, height); if (out.length >= least && x + d > room) break; x += d; out.push(s); } return out; };
+    // Those cut off at the bottom stand behind, smaller and higher up, so that the front row hides where they end.
+    const cut = lost.filter(s => s.cut).map(s => ({...s, k: .66, up: hb * .46})), full = lost.filter(s => !s.cut);
+    const lf = full.slice(0, phone ? 2 : 4), lb = [...full.slice(lf.length), ...cut];   // in front, where nobody hides them
+    const front = take(alive, hf, w * .96 - sum(lf, hf), 1), back = take(alive.slice(front.length), hb, w * .88 - sum(lb, hb), 0);
+    F = mix(front, lf); B = mix(back, lb);
+    row = (l, height, room) => ({height, ov: Math.max(ov, (l.reduce((x, s) => x + s.r * height * (s.k || 1), 0) - room) / 2 / Math.max(1, l.length))});
+    F.row = row(F, hf, w * .98); B.row = row(B, hb, w * .92);
+  } else {
+    // Mostly busts: everyone at the same size, in two rows like a class photo, as large as the width allows.
+    const all = [...alive.slice(0, phone ? 4 : 7).map(s => ({...s})), ...lost.map(s => ({...s, k: s.r < .56 || !s.cut ? 1.25 : 1}))];
+    const full = all.filter(s => s.k > 1), rest = all.filter(s => !(s.k > 1)), half = Math.ceil(all.length / 2);
+    const back = [...full, ...rest.filter((_, i) => i % 2)].slice(0, Math.max(half, full.length)), front = rest.filter(s => !back.includes(s));
+    const lap = .24, size = l => w * .98 / Math.max(.1, l.reduce((x, s) => x + s.r * (s.k || 1), 0) * (1 - lap));
+    const height = Math.min(h * (phone ? .36 : .56), Math.max(h * .3, Math.min(size(front), size(back))));
+    F = mix(front.filter(s => !s.p.lost), front.filter(s => s.p.lost)); B = mix(back.filter(s => !s.p.lost), back.filter(s => s.p.lost));
+    for (const s of B) if (!(s.k > 1) && s.r >= .56) s.fade = true;
+    const over = l => { const x = l.reduce((x, s) => x + s.r * height * (s.k || 1), 0); return Math.max(x * lap, x - w) / 2 / Math.max(1, l.length); };
+    F.row = {height, ov: over(F), bottom: 0}; B.row = {height, ov: over(B), bottom: height * .5};
+  }
+  const fig = (s, i, ov) => `<a class="fig${s.p.lost ? " lost" : ""}${s.up || s.fade ? " cut" : ""}" href="${linkOf(s.p)}" target="_blank" rel="noopener" data-fan="${esc(s.p.key)}" tabindex="-1" aria-hidden="true" title="${esc(s.p.name)}" style="--i:${i};--ov:${-ov}px${s.k ? `;height:${s.k * 100}%` : ""}${s.up ? `;bottom:${s.up}px` : ""}"><img src="${esc(s.src)}" alt="" referrerpolicy="no-referrer"${/^https:/.test(s.src) && readable(photoOf(s.p)) ? ` crossorigin="anonymous"` : ""}></a>`;
+  for (const [id, l, n] of [["back", B, 0], ["front", F, 2]]){
+    const el = $(id); el.style.height = `${l.row.height}px`; el.style.bottom = l.row.bottom === undefined ? "" : `${l.row.bottom}px`;
+    el.innerHTML = l.map((s, i) => fig(s, i + n, l.row.ov)).join("");
+  }
   const names = l => l.map(s => `<a href="${linkOf(s.p)}" target="_blank" rel="noopener">${esc(s.p.name)}</a>`).join("、");
-  const gone = lostOf(shown);
   $("cap").hidden = false;
-  $("cap").innerHTML = `<dl class="wrap">${B.length ? `<dt>後列左から</dt><dd>${names(B)}</dd>` : ""}<dt>${B.length ? "前列左から" : "左から"}</dt><dd>${names(F)}</dd>${gone.length ? `<dt>丸枠</dt><dd>${names(gone.map(p => ({p})))}<small>（この年にロスト）</small></dd>` : ""}</dl>`;
+  $("cap").innerHTML = `<dl class="wrap">${B.length ? `<dt>後列左から</dt><dd>${names(B)}</dd>` : ""}<dt>${B.length ? "前列左から" : "左から"}</dt><dd>${names(F)}</dd>${lost.length ? `<dt>白黒</dt><dd>この年にロスト</dd>` : ""}</dl>`;
 }
 let lastW = innerWidth;
-addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; const l = $("front")?.parentNode.lineup; if (l) lineup(l); });
+addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; const l = $("front")?.parentNode.lineup; if (l) lineup(...l); });
 /* Below the photo, things fade in as they are scrolled to, those that arrive together one after another.
    Without IntersectionObserver, or with reduced motion, everything is simply there. */
 function reveal(){

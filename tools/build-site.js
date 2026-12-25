@@ -128,6 +128,15 @@ async function copyBlockedImages(chars) {
   if (copied) console.log(`立ち絵 ${copied}枚をサイトにコピーしました`);
 }
 
+// The yearly group photo cuts those lost in the year out of their background, which a page can only do with
+// pictures it may read: いあきゃら allows it, the others (Firebase) don't, so the site carries a copy of those.
+async function copyLostImages(chars) {
+  await Promise.all(chars.filter(c => (c.tags || []).includes("ロスト") && /^https:/.test(c.image) && !/^https:\/\/image\.iaproject\.app\//.test(c.image)).map(async c => {
+    try { c.image = await copyNotionImage(c.image, c.image); }
+    catch (e) { console.log(`ロストしたキャラの立ち絵をコピーできませんでした: ${c.name} (${e.message})`); }
+  }));
+}
+
 // ケダモノオペラ characters live in their own Notion database ("ケダモノオペラCS"): one page per
 // ケダモノ, with 設定・メモ as notes. From the page body only the first picture (the 擬似餌; the cover
 // when there is none) and the links to 卓報告 pages, as the scenarios played, are read. They are added to the
@@ -529,6 +538,7 @@ async function main() {
 
   fs.mkdirSync(OUT, { recursive: true });
   await copyBlockedImages(chars);
+  await copyLostImages(chars);
   chars.push(...await kedamonoChars(token));
   chars.push(...await houkagoChars(token));
   chars.push(...await mamonoChars(token));
@@ -559,4 +569,4 @@ const yearPageFor = (html, y) => html.replaceAll("シザキカノトの一年", 
 
 const sharedPicture = (html, y) => html.replace("trpg_charsheet_book/og.jpg\"", `trpg_charsheet_book/og/year${y}.jpg"`);
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-else module.exports = { linesDated, sharedPicture, addDays, takuYears, planDays, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
+else module.exports = { copyLostImages, linesDated, sharedPicture, addDays, takuYears, planDays, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
