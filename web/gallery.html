@@ -859,7 +859,8 @@ function renderHo(){
    A character counts as made in the year of their first dated scenario, whatever the system. 継続 lists the
    characters who went to a second or later scenario in the year, each with every scenario of that year, the
    first one included (two scenarios in the year they were made = 2回). Counted as on the HO page: a scenario on two sheets of one character
-   is one, and so is a series (dated by its first episode). Undated runs can't be placed and are listed apart. */
+   is one, and so is a series (dated by its first episode). Undated runs can't be placed and are listed apart,
+   except those played without a KP (KPレス/GMレス): they have no 卓報告 to date them, so they are left out altogether. */
 const YR_S = {tab: "new", noteOpen: false};
 document.addEventListener("toggle", e => { if (e.target.matches?.("[data-yrnote]")) YR_S.noteOpen = e.target.open; }, true);
 function yearStats(){
@@ -869,10 +870,12 @@ function yearStats(){
     const by = new Map();
     for (const c of p.tabs) for (const x of scenariosOf(c)){
       const name = titleOf(x), k = name.normalize("NFKC").replace(/\s+/g, ""), r = by.get(k);
-      if (!r) by.set(k, {name, date: x.date});
-      else if (x.date && (!r.date || x.date < r.date)) r.date = x.date;
+      const solo = /^(?:[KG]P|GM)レス$/i.test(x.role || "");
+      if (!r){ by.set(k, {name, date: x.date, solo}); continue; }
+      if (x.date && (!r.date || x.date < r.date)) r.date = x.date;
+      r.solo = r.solo && solo;
     }
-    for (const r of by.values()) if (!r.date) undated.push({p, name: r.name});
+    for (const r of by.values()) if (!r.date && !r.solo) undated.push({p, name: r.name});
     const dated = [...by.values()].filter(r => r.date).sort((a, b) => a.date.localeCompare(b.date));
     dated.forEach((r, i) => {
       const y = at(r.date);
@@ -913,6 +916,7 @@ function renderYear(){
           <li>システムが違っても、同じキャラなら続けて数えます。</li>
           <li>同じキャラが同じシナリオを複数のシートに持っているときは1回で数えます。</li>
           <li>キャンペーンで話数ごとに分かれたシナリオは、1話目の日付で1回と数えます。</li>
+          <li>KPレス・GMレスで日付のないシナリオは数えません。</li>
           ${undated.length ? `<li>日付の分からない通過 ${undated.length}件は入れていません：${[...new Set(undated.map(u => u.p))].map(p => { const n = undated.filter(u => u.p === p).length; return esc(p.name) + (n > 1 ? `（${n}件）` : ""); }).join("、")}</li>` : ""}
         </ul>
       </details>
