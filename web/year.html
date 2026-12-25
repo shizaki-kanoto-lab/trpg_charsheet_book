@@ -304,13 +304,15 @@ function buildPeople(){
   people.sort((a,b) => b.played - a.played || (a.ruby||a.name).localeCompare(b.ruby||b.name, "ja"));
   S.people = people;
 }
+// Series counted by the episode in the yearly numbers, each a scenario of its own; the other series count once.
+const COUNT_EPISODES = new Set(["奇々怪々同好会"]);
 function yearStats(){
   const years = new Map(), undated = [];
   const at = date => { const y = date.slice(0, 4); if (!years.has(y)) years.set(y, {made: [], cont: new Map()}); return years.get(y); };
   for (const p of S.people){
     const by = new Map();
     for (const c of p.tabs) for (const x of scenariosOf(c)){
-      const name = titleOf(x), k = name.normalize("NFKC").replace(/\s+/g, ""), r = by.get(k);
+      const name = COUNT_EPISODES.has(x.series) ? x.name : titleOf(x), k = name.normalize("NFKC").replace(/\s+/g, ""), r = by.get(k);
       const solo = /^(?:[KG]P|GM)レス$/i.test(x.role || "");
       if (!r){ by.set(k, {name, date: x.date, solo}); continue; }
       if (x.date && (!r.date || x.date < r.date)) r.date = x.date;
@@ -453,7 +455,7 @@ const FLD = ["#D98577", "#E0A23C", "#A79BD0", "#86AE8C", "#7CA9CB"];   // same o
    scenario's name where there is none. Only for a mouse (or the keyboard); a tap goes to the character. */
 let FAN = new Map();
 // Series whose episodes are scenarios of their own: a card and a date for each episode, not one for the series.
-const BY_EPISODE = new Set(["帝都大混沌遊戯", "ヤドリギあやかし探偵社", "奇々怪々同好会"]);
+const BY_EPISODE = new Set(["帝都大混沌遊戯", "ヤドリギあやかし探偵社"]);
 // The episodes of such a series that `p` played in `year`, by date: [{name, ep: its name without the series', date}].
 function episodesOf(p, series, year){
   if (!BY_EPISODE.has(series)) return [];
