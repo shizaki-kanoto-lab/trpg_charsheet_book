@@ -355,7 +355,16 @@ async function runDates(token) {
   const out = new Map();
   try {
     const sessions = await allPages(token, TAKU_DB);
-    out.years = takuYears(sessions.map(pg => ({ date: prop(pg.properties["日付"]), system: prop(pg.properties["システム"]), role: prop(pg.properties["PL/GM"]), title: prop(pg.properties["シナリオ"]), created: pg.created_time })), await plannedSessions(token));
+    out.years = takuYears(sessions.map(pg => ({ date: prop(pg.properties["日付"]), system: prop(pg.properties["システム"]), role: prop(pg.properties["PL/GM"]), title: prop(pg.properties["シナリオ"]), created: pg.created_time, id: pg.id })), await plannedSessions(token));
+    // The picture of the last session as GM: its 卓報告's カバー画像 (else the page cover), copied because its URL expires.
+    const fileUrl = f => f?.type === "external" ? f.external.url : f?.file?.url;
+    for (const { last } of Object.values(out.years)) for (const [side, l] of Object.entries(last)) {
+      const pg = side === "GM" && l.id && sessions.find(s => s.id === l.id);
+      delete l.id;
+      const cover = pg && (fileUrl(pg.properties["カバー画像"]?.files?.[0]) || fileUrl(pg.cover));
+      if (cover) try { l.image = await copyNotionImage(cover, pg.id); }
+      catch (e) { console.log(`卓報告のカバー画像をコピーできませんでした: ${l.title} (${e.message})`); }
+    }
     const taku = new Map(sessions.map(pg => [pg.id.replace(/-/g, ""), prop(pg.properties["日付"])]));
     for (const pg of await allPages(token, RUNS_DB)) {
       const dates = (prop(pg.properties["卓報告"]) || []).map(id => taku.get(id));
@@ -375,12 +384,12 @@ async function runDates(token) {
 // The 卓報告 of each year, up to today in Japan, for the yearly pages:
 //   systems  {"CoC": {PL: 87, GM: 84, SGM: 1, 見学: 1}}; KP and DL are GM, SKP is SGM
 //   last     the last session of the year as PL and as GM: {PL: {date, title}, GM: {date, title}}; the days of
-//            plans (卓予定) that have no 卓報告 yet count here too, but not in the numbers
+//            plans (卓予定) that have no 卓報告 yet count here too (plan: true), but not in the numbers. GM also has image
 //   unset    titles of the sessions whose PL/GM is empty, which are counted nowhere
 const TAKU_SIDE = { PL: "PL", GM: "GM", KP: "GM", DL: "GM", SKP: "SGM", "見学": "見学" };
 function takuYears(sessions, plans = [], today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) {
   const years = {};
-  for (const { date, system, role, title, created } of sessions) {
+  for (const { date, system, role, title, created, id } of sessions) {
     if (!date || date.slice(0, 10) > today) continue;
     const y = years[date.slice(0, 4)] ||= { systems: {}, last: {}, unset: [] };
     const side = TAKU_SIDE[role];
@@ -388,12 +397,12 @@ function takuYears(sessions, plans = [], today = new Date(Date.now() + 9 * 3600e
     const of = y.systems[system || "他システム"] ||= {};
     of[side] = (of[side] || 0) + 1;
     const at = date.slice(0, 10) + (created || ""), was = y.last[side];
-    if ((side === "PL" || side === "GM") && (!was || at > was.at)) y.last[side] = { date: date.slice(0, 10), title: title || "", at };
+    if ((side === "PL" || side === "GM") && (!was || at > was.at)) y.last[side] = { date: date.slice(0, 10), title: title || "", at, ...(id ? { id } : {}) };
   }
   for (const { date, roles, title } of plans) {
     const y = years[date.slice(0, 4)], at = date + "~"; // on the same day, after a 卓報告
     for (const side of y ? roles.map(r => TAKU_SIDE[r]) : [])
-      if ((side === "PL" || side === "GM") && !(y.last[side]?.at >= at)) y.last[side] = { date, title, at };
+      if ((side === "PL" || side === "GM") && !(y.last[side]?.at >= at)) y.last[side] = { date, title, plan: true, at };
   }
   for (const y of Object.values(years)) for (const l of Object.values(y.last)) delete l.at;
   return years;

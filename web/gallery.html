@@ -910,7 +910,7 @@ function takuText(year){
   const ends = year < ny || nm === "12";
   return [`▶︎${year}年卓数`, `PL総数：${sum("PL")}`, `GM総数：${sum("GM")}`, sum("SGM") ? `SGM総数：${sum("SGM")}` : null, sum("見学") ? `見学：${sum("見学")}` : null,
     `合計：${rows.reduce((s, r) => s + r.n, 0)}卓`, "",
-    ...["GM", "PL"].flatMap(x => ends && y.last[x] ? [`${x}卓納め`, y.last[x].title, ""] : []),
+    ...["GM", "PL"].flatMap(x => ends && y.last[x] ? [`${x}卓納め`, y.last[x].title + (y.last[x].plan ? "（予定）" : ""), ""] : []),
     "▶︎システム別", ...rows.map(r => `${TAKU_NAMES[r.k] || r.k}：${r.n} （${sides.filter(x => r.v[x]).map(x => label(r.k, x) + r.v[x]).join(" ")}）`)].filter(l => l !== null).join("\n");
 }
 function takuHTML(year){
