@@ -87,18 +87,18 @@ a{color:inherit} img{display:block}
 }
 .wait{position:absolute;left:0;right:0;bottom:22%;margin:0;text-align:center;font-family:var(--f-mincho);font-weight:700;letter-spacing:.08em}
 .row:not(:empty)~.wait{display:none}
-/* Shown until the page is scrolled: the first screen is one picture and looks complete. */
-.godown{position:fixed;z-index:20;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:10px;min-height:44px;padding:0 20px;border:0;border-radius:22px;
+/* On the line between the photo and the names, until the page is scrolled: the first screen looks complete. */
+.edge{position:relative;height:0;z-index:10}
+.godown{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;min-height:44px;padding:0 20px;border:0;border-radius:22px;
   background:var(--fld);color:var(--fink);font:700 .95rem/1 var(--f-mincho);letter-spacing:.06em;white-space:nowrap;cursor:pointer;box-shadow:0 4px 18px rgb(0 0 0 / .35);transition:opacity .3s,visibility .3s}
 .godown.off{opacity:0;visibility:hidden}
 .godown svg{width:14px;height:18px}
 @media (prefers-reduced-motion:no-preference){.godown svg{animation:nudge 1.6s ease-in-out infinite}@keyframes nudge{50%{transform:translateY(5px)}}}
 @media print{.godown{display:none}}
-.cap{background:var(--fink);color:#F6F1E7;padding-top:16px;padding-bottom:18px}
+.cap{background:var(--fink);color:#F6F1E7;padding-top:32px;padding-bottom:16px}
 .cap dl{margin:0 auto;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-family:var(--f-mincho);line-height:1.9}
 .cap dt{font-weight:700;white-space:nowrap}.cap dd{margin:0}
-/* Wide: the first screen ends below the names, with room for the cue there. */
-@media (min-width:981px){.stage:not(.bare){height:clamp(480px,79svh,900px)}.cap{padding-bottom:78px}.godown{min-height:50px;padding:0 30px;border-radius:25px;font-size:1.12rem;bottom:14px}}
+@media (min-width:981px){.stage:not(.bare){height:clamp(480px,85svh,900px)}.godown{min-height:50px;padding:0 30px;border-radius:25px;font-size:1.12rem}}
 .cap a{text-decoration:none}.cap a:hover{text-decoration:underline;text-underline-offset:4px}
 .cap :focus-visible{outline-color:#F6F1E7}
 
@@ -442,7 +442,7 @@ function render(){
     <h1>${year}<small>年のシザキカノトのTRPGキャラクター</small></h1>
     <div class="row back" id="back"></div><div class="row front" id="front"></div><div class="row near" id="near"></div>${bare ? "" : `<p class="wait" id="wait" role="status">集合写真を並べています…</p>`}
   </header>
-  ${bare ? "" : `<button class="godown${scrollY > 40 ? " off" : ""}" id="godown" type="button">下に続きます<svg viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 1v15M1 10l6 6 6-6"/></svg></button>`}
+  ${bare ? "" : `<div class="edge"><button class="godown${scrollY > 40 ? " off" : ""}" id="godown" type="button">下に続きます<svg viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 1v15M1 10l6 6 6-6"/></svg></button></div>`}
   <div class="cap" id="cap" hidden></div>
   <main><div class="wrap">
     <p class="lead">${bare ? `${year}年は<b>${Object.keys(S.years[year].days || {}).length}日</b>で<b>${takus}卓</b>を遊びました。` : `${year}年は<b>${made.length}人</b>を新しく作り、<b>${rank.length}人</b>が継続でシナリオに行きました。`}</p>
