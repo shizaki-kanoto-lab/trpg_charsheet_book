@@ -656,6 +656,8 @@ const LOW = new Set(["宵宮燈子"]);
 const PAIR = {"2026": ["瀧雲雀", "ryujikube"]};
 /* Families who stand near each other, by year. */
 const KIN = {"2026": [["天城黎春", "天城黎治郎"], ["須蛇宮合歓彦", "須蛇宮陽彦"]]};
+// Of those, who stand on the same step, the higher one, when both are behind.
+const LEVEL = new Set(["須蛇宮合歓彦"]);
 let shown = "", drawn = Promise.resolve();
 // Draws the year once its font is there, and is done when the last digit is. Never holds the photo back for long:
 // in a page that is not on screen the animation does not move.
@@ -793,7 +795,9 @@ function lineup(alive, lost, tall){
     const [a, b] = g, i = B.indexOf(a), j = B.indexOf(b), others = kin.filter(k => k !== g).flat();
     const free = B.map((_, n) => n).filter(n => !B[n].guest && !HIGH.has(B[n].p.key) && !others.includes(B[n]));
     if (i >= 0 && j >= 0){
-      const cost = ([m, n]) => (Math.abs(m - n) - 1) * w + Math.abs(back[m] - back[n]) + Math.abs(back[m] - back[i]) / 2;
+      // On a phone there is no room for both between two heads: they take two places of the higher step.
+      const step = phone && LEVEL.has(a.p.key), low = n => step && !(B[n].down < 0) ? 9 * w : 0;
+      const cost = ([m, n]) => (Math.abs(m - n) - 1) * w + low(m) + low(n) + Math.abs(back[m] - back[n]) + Math.abs(back[m] - back[i]) / 2;
       const [m, n] = free.flatMap(m => free.filter(n => n !== m).map(n => [m, n])).reduce((x, y) => cost(y) < cost(x) ? y : x, [i, j]);
       swap(i, m); swap(B.indexOf(b), n);
     } else if (i >= 0 || j >= 0){
@@ -801,9 +805,19 @@ function lineup(alive, lost, tall){
       swap(k, free.reduce((m, n) => Math.abs(back[n] - to) < Math.abs(back[m] - to) ? n : m, k));
     }
   }
+  // On a phone, one of the families left on the lower step changes places with the shortest of the higher ones.
+  const family = (KIN[shown] || []).flat(), short = B.filter(s => s.down < 0 && !s.guest && !HIGH.has(s.p.key) && !family.includes(s.p.key)).sort((a, b) => (a.k || 1) - (b.k || 1))[0];
+  const below = B.find(s => family.includes(s.p.key) && !(s.down < 0));
+  if (tall && phone && short && below) swap(B.indexOf(below), B.indexOf(short));
   // A wide one at the left edge is pushed in front of the next head: the slimmer of the two stands there.
   if (tall && phone && B.length > 1 && back[0] - B[0].head * wide(B[0], B) < -wide(B[0], B) * .15 && wide(B[1], B) < wide(B[0], B)) swap(0, 1);
   B.forEach((s, i) => put(s, B, back[i]));
+  // A little further apart where they are next to each other.
+  for (const [a, b] of kin) if (LEVEL.has(a.p.key) && B.includes(a) && B.includes(b)){
+    a.down = b.down = Math.min(a.down, b.down);
+    const [l, m] = [a, b].sort((s, o) => B.indexOf(s) - B.indexOf(o)), gap = (m.x + m.head * wide(m, B)) - (l.x + l.head * wide(l, B)), more = Math.max(0, B.row.height * (phone ? 0 : .23) - gap) / 2;
+    l.x -= more; m.x += more;
+  }
   // Those nearest stand between two in front as well, evenly over the photo.
   const low = F.filter(s => LOW.has(s.p.key)).map(s => at(s, s.head)), between = heads.slice(1).map((b, i) => low.includes(heads[i]) ? null : (heads[i] + b) / 2).filter(x => x !== null), near = spotsFor(N.length);
   if (three) N.forEach((s, i) => put(s, N, near[i]));
