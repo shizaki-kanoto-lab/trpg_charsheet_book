@@ -638,6 +638,8 @@ const cutout = p => load(own(photoOf(p)), true).then(i => new Promise(ok => {
 const INVITED = {"2025": ["庵原郷"], "2026": ["青木四月", "終夜依", "蓮比翼", "ryujikube", "宗方雷"]};
 // Of those, in the front row: sitting on a chair, he would be hidden behind others.
 const AHEAD = new Set(["庵原郷"]);
+// These two stand side by side in the front row of that year.
+const PAIR = {"2026": ["瀧雲雀", "ryujikube"]};
 let shown = "", drawn = Promise.resolve();
 // Draws the year once its font is there, and is done when the last digit is. Never holds the photo back for long:
 // in a page that is not on screen the animation does not move.
@@ -695,8 +697,9 @@ function lineup(alive, lost, tall){
   let F, B, N = [], three = false;
   if (tall){
     for (const s of [...alive, ...lost]){ s.k = SIZE[s.p.key]; s.head = HEAD[s.p.key] ?? s.head; s.down = 0; }
+    const pair = (PAIR[shown] || []).map(k => alive.find(s => s.p.key === k)), two = pair.length && pair.every(Boolean) ? pair : [];
     const asked = alive.filter(s => s.guest && !s.cut), few = asked.length < 3;
-    const guests = asked.filter(s => !AHEAD.has(s.p.key)), ahead = asked.filter(s => AHEAD.has(s.p.key));
+    const guests = asked.filter(s => !AHEAD.has(s.p.key) && !two.includes(s)), ahead = [...two, ...asked.filter(s => AHEAD.has(s.p.key))];
     alive = alive.filter(s => !s.guest || s.cut);
     const hf = h * (phone ? few ? .52 : .47 : .68), hb = h * (phone ? few ? .47 : .42 : .6), ov = phone ? 14 : 8;
     const wide = (s, height) => s.r * height * (s.k || 1) - ov * 2, sum = (l, height) => l.reduce((x, s) => x + wide(s, height), 0);
@@ -705,9 +708,11 @@ function lineup(alive, lost, tall){
     // Those cut off at the bottom are nearest, before the standing ones: the edge of the photo is where they end.
     const cut = [...alive, ...lost].filter(s => s.guest || s.cut && lost.includes(s)), full = lost.filter(s => !s.cut).sort((a, b) => (a.k || 1) - (b.k || 1));   // the short ones in front
     const lf = [...ahead, ...full.slice(0, phone ? 2 : 4)], lb = full.slice(lf.length - ahead.length);   // in front, where nobody hides them
-    alive = alive.filter(s => !s.guest);
-    const front = take(alive, hf, w * .96 - sum(lf, hf), 1), back = alive.slice(front.length, front.length + Math.max(0, front.length + lf.length + (phone ? 0 : 1 + ahead.length * (few ? 3 : 1)) - lb.length));
-    F = mix(front, lf); const crowd = back.length + lb.length + guests.length > F.length + 2;
+    alive = alive.filter(s => !s.guest && !two.includes(s));
+    const front = take(alive, hf, w * .96 - sum(lf, hf), phone && two.length ? 0 : 1), back = alive.slice(front.length, front.length + Math.max(0, front.length + lf.length + (phone ? 0 : 1 + ahead.filter(s => s.guest).length * (few ? 3 : 1)) - lb.length));
+    F = mix(front, lf);
+    if (two.length){ F.splice(F.indexOf(two[1]), 1); F.splice(F.indexOf(two[0]) + 1, 0, two[1]); }
+    const crowd = back.length + lb.length + guests.length > F.length + 2;
     B = mix(back, crowd ? lb : [...guests, ...lb]);
     if (crowd){
       // More than one row behind holds: every other one stands a step higher, never one of the invited.
