@@ -69,12 +69,19 @@ a{color:inherit} img{display:block}
 .years a:not([aria-current]):hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .stage h1{position:absolute;left:0;right:0;top:clamp(54px,8svh,84px);margin:0;text-align:center;font-family:var(--f-mincho);font-weight:800;
   font-size:min(33vw,46svh,460px);line-height:1;letter-spacing:-.03em;white-space:nowrap}
-.dg{display:inline-block}
+.dg,.dg i{display:inline-block;font-style:normal}
 @media (prefers-reduced-motion:no-preference){
-  /* The digits are drawn one after another, each from its left edge; the photo comes when they are done (drawYear). */
-  .dg{clip-path:polygon(-10% -10%,-10% -10%,-50% 110%,-50% 110%)}
-  .draw .dg{animation:draw .62s cubic-bezier(.5,.05,.2,1) both;animation-delay:calc(var(--i)*170ms)}
+  /* The digits are drawn one after another, each from its left edge, lit in the color of another year, and cool down
+     to ink; the photo comes when they are done (drawYear). The light is on the outer box: the inner one is clipped. */
+  .dg i{clip-path:polygon(-10% -10%,-10% -10%,-50% 110%,-50% 110%)}
+  .draw .dg i{animation:draw .62s cubic-bezier(.5,.05,.2,1) both;animation-delay:calc(var(--i)*160ms)}
+  .draw .dg{animation:glow 1s ease-out both;animation-delay:calc(var(--i)*160ms)}
   @keyframes draw{to{clip-path:polygon(-10% -10%,150% -10%,110% 110%,-50% 110%)}}
+  @keyframes glow{
+    0%,30%{color:#fff;filter:drop-shadow(0 0 .02em #fff) drop-shadow(0 0 .06em var(--lit)) drop-shadow(0 0 .16em var(--lit))}
+    60%{color:var(--lit);filter:drop-shadow(0 0 .02em #fff) drop-shadow(0 0 .08em var(--lit)) drop-shadow(0 0 .2em var(--lit))}
+    100%{color:var(--fink);filter:drop-shadow(0 0 .02em transparent) drop-shadow(0 0 .06em transparent) drop-shadow(0 0 .16em transparent)}
+  }
   .wait{animation:late .3s 2s both}
   @keyframes late{from{opacity:0}}
 }
@@ -449,7 +456,7 @@ function render(){
   $("root").innerHTML = `
   <header class="stage${bare ? " bare" : ""}">
     <nav class="years wrap" aria-label="年">${keys.map(k => `<a href="year${k}/"${k === year ? ` aria-current="page"` : ""}>${k}</a>`).join("")}</nav>
-    <h1 id="year">${[...year].map((c, i) => `<span class="dg" style="--i:${i}" aria-hidden="true">${c}</span>`).join("")}<small>${year}年のシザキカノトのTRPGキャラクター</small></h1>
+    <h1 id="year">${[...year].map((c, i) => `<span class="dg" style="--i:${i};--lit:${LIT.filter((_, n) => n !== fldOf(year))[i]}" aria-hidden="true"><i>${c}</i></span>`).join("")}<small>${year}年のシザキカノトのTRPGキャラクター</small></h1>
     <div class="row back" id="back"></div><div class="row front" id="front"></div><div class="row near" id="near"></div>${bare ? "" : `<p class="wait" id="wait" role="status">集合写真を並べています…</p>`}
   </header>
   ${bare ? "" : `<div class="edge"><button class="godown${scrollY > 40 ? " off" : ""}" id="godown" type="button" aria-label="下に続きます"><svg viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 1v15M1 10l6 6 6-6"/></svg></button></div>`}
@@ -476,6 +483,7 @@ function render(){
 // In the list of other years these use another of their pictures: the usual one has a white background.
 const CLEAR = {"朝生零慈": "https://image.iaproject.app/16844095313489310.png"};
 const FLD = ["#D98577", "#E0A23C", "#A79BD0", "#86AE8C", "#7CA9CB"];   // same order as body[data-y]
+const LIT = ["#FF6B52", "#FFD03A", "#B57BFF", "#3FE08A", "#38BDFF"];   // the same colors as light, for the year's digits
 
 /* Pointing at a character fans out the sessions they played that year around them: the 卓報告's cover, or the
    scenario's name where there is none. Only for a mouse (or the keyboard); a tap goes to the character. */
