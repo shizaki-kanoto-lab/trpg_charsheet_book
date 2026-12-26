@@ -642,7 +642,7 @@ const AHEAD = new Set(["庵原郷"]);
 const HIGH = new Set(["ceriusvonabend"]);
 // These two stand side by side in the front row of that year.
 const PAIR = {"2026": ["瀧雲雀", "ryujikube"]};
-/* Families who stand near each other, by year; the first keeps the place and the second comes to them. */
+/* Families who stand near each other, by year. */
 const KIN = {"2026": [["天城黎春", "天城黎治郎"], ["須蛇宮合歓彦", "須蛇宮陽彦"]]};
 let shown = "", drawn = Promise.resolve();
 // Draws the year once its font is there, and is done when the last digit is. Never holds the photo back for long:
@@ -772,13 +772,20 @@ function lineup(alive, lost, tall){
     return gaps.flatMap(g => Array.from({length: g.n}, (_, i) => g.a + (g.b - g.a) * (i + 1) / (g.n + 1)));
   };
   const back = spotsFor(B.length);
-  // One of a family behind changes places, step included, with whoever is nearest to the other; the invited and those who need the higher step stay.
+  // A family behind changes places, step included, with others there: two of them take the free places next to each other,
+  // one goes to where the other stands in front. The invited and those who need the higher step stay.
+  const swap = (i, n) => { const o = B[n], b = B[i], down = o.down; o.down = b.down; b.down = down; B[i] = o; B[n] = b; };
   for (const g of kin){
-    const b = [g[1], g[0]].find(s => B.includes(s)), a = g.find(s => s !== b);
-    if (!b) continue;
-    const i = B.indexOf(b), j = B.indexOf(a), to = j < 0 ? at(a, a.head) : back[j], far = n => Math.abs(back[n] - to);
-    const n = B.map((_, n) => n).filter(n => n === i || n !== j && !B[n].guest && !HIGH.has(B[n].p.key) && !kin.some(k => k !== g && k.includes(B[n]))).reduce((m, n) => far(n) < far(m) ? n : m, i);
-    const o = B[n], down = o.down; o.down = b.down; b.down = down; B[i] = o; B[n] = b;
+    const [a, b] = g, i = B.indexOf(a), j = B.indexOf(b), others = kin.filter(k => k !== g).flat();
+    const free = B.map((_, n) => n).filter(n => !B[n].guest && !HIGH.has(B[n].p.key) && !others.includes(B[n]));
+    if (i >= 0 && j >= 0){
+      const cost = ([m, n]) => (Math.abs(m - n) - 1) * w + Math.abs(back[m] - back[n]) + Math.abs(back[m] - back[i]) / 2;
+      const [m, n] = free.flatMap(m => free.filter(n => n !== m).map(n => [m, n])).reduce((x, y) => cost(y) < cost(x) ? y : x, [i, j]);
+      swap(i, m); swap(B.indexOf(b), n);
+    } else if (i >= 0 || j >= 0){
+      const k = Math.max(i, j), other = i < 0 ? a : b, to = at(other, other.head);
+      swap(k, free.reduce((m, n) => Math.abs(back[n] - to) < Math.abs(back[m] - to) ? n : m, k));
+    }
   }
   B.forEach((s, i) => put(s, B, back[i]));
   // Those nearest stand between two in front as well, evenly over the photo.
