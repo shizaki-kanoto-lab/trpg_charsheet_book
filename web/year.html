@@ -615,8 +615,26 @@ const cutout = p => load(own(photoOf(p)), true).then(i => new Promise(ok => {
     } catch { ok(null); }
   })).catch(() => null);
 let shown = "";
+// Who is in the photo, with small pictures: made when the site is published (tools/year-thumbs.js), as working it out
+// here takes every full-size picture. False where there is none; ?fresh is how that tool asks for the long way.
+async function prepared(year){
+  if (/[?&]fresh\b/.test(location.search)) return false;
+  try {
+    const r = await fetch(`photo/year${year}.json`); if (!r.ok) return false;
+    const d = await r.json(), by = new Map(S.people.map(p => [p.key, p])), who = l => l.map(({key, ...s}) => ({...s, p: by.get(key)})).filter(s => s.p);
+    const lists = [who(d.alive), who(d.lost), d.tall];
+    if (!lists[0].length && !lists[1].length) return false;
+    const all = Promise.all([...lists[0], ...lists[1]].map(s => new Promise(ok => { const i = new Image(); i.referrerPolicy = "no-referrer"; i.onload = i.onerror = ok; i.src = s.src; })));
+    await Promise.race([all, new Promise(ok => setTimeout(ok, 3000))]);   // the last ones may come in later
+    if (shown !== year || !$("front")) return true;
+    $("wait")?.remove();
+    lineup(...($("front").parentNode.lineup = lists));
+    return true;
+  } catch { return false; }
+}
 async function photo(year, faces){
   shown = year;
+  if (await prepared(year) || shown !== year) return;
   const isTall = s => s.r > .25 && s.r < .56, gone = Promise.all(lostOf(year).map(cutout));
   let seen = (await Promise.all(faces.slice(0, 18).map(shape))).filter(Boolean);
   // Not enough for two rows: look further down the list (a year of mostly bust pictures, such as 2023).
