@@ -134,6 +134,7 @@ const PICTURE_OF = { "一文字紅": /^クトゥルフ/ };
 // Sheets shown with another of their pictures than the first (いあきゃら holds several, the sheet book keeps one).
 const SHEET_PICTURE = {
   "https://iachara.com/view/6400658": "https://image.iaproject.app/5c13b6fb-6da2-409b-8705-4081e5d805f1",   // 須蛇宮 合歓彦: the 2nd
+  "https://iachara.com/view/15750901": "https://image.iaproject.app/a859a2e8-a88a-4eab-bc42-96dba8fc62fb",   // 朝衣 日和: the 2nd, full-length
   "https://iachara.com/view/15062304": "standing/ryuji-kube.webp",   // Ryuji Kube: given by the owner, not on いあきゃら
 };
 function usePictureOf(chars) {
