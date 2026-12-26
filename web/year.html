@@ -644,6 +644,8 @@ const ROOM = {"2024": 1, "2025": 3};   // more behind than usual, so that the in
 const AHEAD = new Set(["庵原郷", "宵宮燈子"]);
 // Their face is far below the top of the picture (a tall hat): on the higher step behind, or it would be hidden.
 const HIGH = new Set(["ceriusvonabend"]);
+// Never left out for want of room in a year they played: one more behind.
+const KEEP = new Set(["須蛇宮陽彦"]);
 // Holds something long and low to the right: nobody nearest stands there.
 const LOW = new Set(["宵宮燈子"]);
 // These two stand side by side in the front row of that year.
@@ -720,6 +722,7 @@ function lineup(alive, lost, tall){
     const lf = [...ahead, ...full.slice(0, phone ? 2 : 4)], lb = full.slice(lf.length - ahead.length);   // in front, where nobody hides them
     alive = alive.filter(s => !s.guest && !two.includes(s));
     const front = take(alive, hf, w * .96 - sum(lf, hf), phone && two.length ? 0 : 1), back = alive.slice(front.length, front.length + Math.max(0, front.length + lf.length + (phone ? 0 : 1 + ahead.filter(s => s.guest).length * (few ? 3 : 1) + Math.min(phone ? 1 : 9, ROOM[shown] || 0)) - lb.length));
+    back.push(...alive.slice(front.length + back.length).filter(s => KEEP.has(s.p.key)));
     F = mix(front, lf);
     if (two.length){ F.splice(F.indexOf(two[1]), 1); F.splice(F.indexOf(two[0]) + 1, 0, two[1]); }
     const crowd = back.length + lb.length + guests.length > F.length + 2;
