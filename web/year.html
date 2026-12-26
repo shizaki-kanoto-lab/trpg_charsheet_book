@@ -642,6 +642,8 @@ const AHEAD = new Set(["庵原郷"]);
 const HIGH = new Set(["ceriusvonabend"]);
 // These two stand side by side in the front row of that year.
 const PAIR = {"2026": ["瀧雲雀", "ryujikube"]};
+/* Families who stand near each other, by year; the first keeps the place and the second comes to them. */
+const KIN = {"2026": [["天城黎春", "天城黎治郎"], ["須蛇宮合歓彦", "須蛇宮陽彦"]]};
 let shown = "", drawn = Promise.resolve();
 // Draws the year once its font is there, and is done when the last digit is. Never holds the photo back for long:
 // in a page that is not on screen the animation does not move.
@@ -756,6 +758,8 @@ function lineup(alive, lost, tall){
       B.row = {height: hh, bottom: hh * 1.2}; F.row = {height: hh, ov: lapOf(F), bottom: hh * .6}; N.row = {height: hh, bottom: 0};
     }
   }
+  const kin = tall ? (KIN[shown] || []).map(g => g.map(k => [...F, ...B].find(s => s.p.key === k))).filter(g => g.every(Boolean)) : [];
+  for (const [a, b] of kin) if (F.includes(a) && F.includes(b)){ F.splice(F.indexOf(b), 1); F.splice(F.indexOf(a) + 1, 0, b); }
   // The front row side by side; the heads of those behind go between the heads in front, where the room is widest.
   const wide = (s, l) => s.r * l.row.height * (s.k || 1), put = (s, l, head) => { s.x = Math.min(w - wide(s, l) * .85, Math.max(-wide(s, l) * .15, head - s.head * wide(s, l))); };
   let x = (w - F.reduce((x, s) => x + wide(s, F) - F.row.ov * 2, 0)) / 2 - F.row.ov;
@@ -767,7 +771,16 @@ function lineup(alive, lost, tall){
     for (let i = 0; i < n; i++) gaps.reduce((m, g) => (g.b - g.a) / (g.n + 1) > (m.b - m.a) / (m.n + 1) ? g : m).n++;
     return gaps.flatMap(g => Array.from({length: g.n}, (_, i) => g.a + (g.b - g.a) * (i + 1) / (g.n + 1)));
   };
-  const back = spotsFor(B.length); B.forEach((s, i) => put(s, B, back[i]));
+  const back = spotsFor(B.length);
+  // One of a family behind changes places, step included, with whoever is nearest to the other; the invited and those who need the higher step stay.
+  for (const g of kin){
+    const b = [g[1], g[0]].find(s => B.includes(s)), a = g.find(s => s !== b);
+    if (!b) continue;
+    const i = B.indexOf(b), j = B.indexOf(a), to = j < 0 ? at(a, a.head) : back[j], far = n => Math.abs(back[n] - to);
+    const n = B.map((_, n) => n).filter(n => n === i || n !== j && !B[n].guest && !HIGH.has(B[n].p.key) && !kin.some(k => k !== g && k.includes(B[n]))).reduce((m, n) => far(n) < far(m) ? n : m, i);
+    const o = B[n], down = o.down; o.down = b.down; b.down = down; B[i] = o; B[n] = b;
+  }
+  B.forEach((s, i) => put(s, B, back[i]));
   // Those nearest stand between two in front as well, evenly over the photo.
   const between = heads.slice(1).map((b, i) => (heads[i] + b) / 2), near = spotsFor(N.length);
   if (three) N.forEach((s, i) => put(s, N, near[i]));
