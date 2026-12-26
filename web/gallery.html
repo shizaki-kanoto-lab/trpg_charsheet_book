@@ -559,7 +559,8 @@ function buildPeople(){
       .find(c => okImg(c.image)) || p.sheets[0];
     p.name = shortName(p.sheets[0].name);
     p.ruby = p.sheets.map(rubyOf).find(Boolean) || "";
-    p.lost = p.sheets.every(isLost);
+    // Lost with one sheet is not lost with the others, except where the owner said so.
+    p.lost = p.sheets.every(isLost) || p.key === "春井結月";
     p.systems = [...new Set(p.sheets.map(c => c.system).filter(Boolean))].sort(bySystem);
     // The profile's sheet tabs, in the list's system order.
     p.tabs = [...p.sheets].sort((a,b) => bySystem(a.system, b.system));
