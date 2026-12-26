@@ -652,6 +652,8 @@ const SHINS = new Set(["賽宮貴往"]);
 const KEEP = new Set(["須蛇宮陽彦"]);
 // Holds something long and low to the right: nobody nearest stands there.
 const LOW = new Set(["宵宮燈子"]);
+// Invited, and as tall as 天城 beside them: on the higher step all the same.
+const TALL = new Set(["終夜依"]);
 // These two stand side by side in the front row of that year.
 const PAIR = {"2026": ["瀧雲雀", "ryujikube"]};
 /* Families who stand near each other, by year. */
@@ -809,6 +811,10 @@ function lineup(alive, lost, tall){
   const family = (KIN[shown] || []).flat(), short = B.filter(s => s.down < 0 && !s.guest && !HIGH.has(s.p.key) && !family.includes(s.p.key)).sort((a, b) => (a.k || 1) - (b.k || 1))[0];
   const below = B.find(s => family.includes(s.p.key) && !(s.down < 0));
   if (tall && phone && short && below) swap(B.indexOf(below), B.indexOf(short));
+  for (const s of B.filter(s => TALL.has(s.p.key) && !(s.down < 0))){
+    const i = B.indexOf(s), n = B.map((_, n) => n).filter(n => B[n].down < 0 && !B[n].guest && !HIGH.has(B[n].p.key) && !family.includes(B[n].p.key)).sort((a, b) => Math.abs(back[a] - back[i]) - Math.abs(back[b] - back[i]))[0];
+    if (n !== undefined) swap(i, n);
+  }
   // A wide one at the left edge is pushed in front of the next head: the slimmer of the two stands there.
   if (tall && phone && B.length > 1 && back[0] - B[0].head * wide(B[0], B) < -wide(B[0], B) * .15 && wide(B[1], B) < wide(B[0], B)) swap(0, 1);
   B.forEach((s, i) => put(s, B, back[i]));
