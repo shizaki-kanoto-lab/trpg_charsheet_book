@@ -548,7 +548,7 @@ addEventListener("keydown", e => { if (e.key === "Escape") fanIn(); });
    front row. Shapes are only known once the pictures have loaded, so they are looked at first. */
 // A picture with a background of its own would stand there as a white board: its top corners tell, where the
 // site lets its pixels be read (いあきゃら).
-const readable = u => /^https:\/\/image\.iaproject\.app\/|^img\//.test(u);
+const readable = u => /^https:\/\/image\.iaproject\.app\/|^(img|standing)\//.test(u);
 function boxed(i){
   try {
     const c = document.createElement("canvas"); c.width = c.height = 32;
@@ -558,15 +558,15 @@ function boxed(i){
 }
 // The face, or another sheet's picture when only that one can be checked.
 // For these the group photo has another picture of their いあきゃら sheet: the first one is not full-length.
-const STANDING = {"liselotte": "https://image.iaproject.app/de85b850-6b49-4103-8b69-731afc4a6ff9", "宗方雷": "https://image.iaproject.app/128ef6d1-4201-4b7b-9496-89a19949c984"};
+// 宗方's second picture shows him with his wife: he alone is cut out of it, in web/standing/.
+const STANDING = {"liselotte": "https://image.iaproject.app/de85b850-6b49-4103-8b69-731afc4a6ff9", "宗方雷": "standing/munakata-azuma.webp"};
 // Everyone in the photo is given the same height, except these: Liselotte is 132cm beside about 172cm, and
-// 比江嶋's picture has a raised gun above a bent figure, which makes the figure itself small. 宗方 holds a parasol over
-// the woman beside him, higher than his head.
-const SIZE = {"liselotte": 132 / 172, "比江嶋真宙": 1.2, "宗方雷": 1.06, "庵原郷": .94};
+// 比江嶋's picture has a raised gun above a bent figure, which makes the figure itself small.
+const SIZE = {"liselotte": 132 / 172, "比江嶋真宙": 1.2, "庵原郷": .94};
 // Where the head is across the picture, when what is highest in it is something else (the gun).
-const HEAD = {"比江嶋真宙": .4, "宗方雷": .64};
-// What else would hide a face behind them (the hand with the gun, the parasol): nobody is put there.
-const HIDES = {"比江嶋真宙": .75, "宗方雷": .28};
+const HEAD = {"比江嶋真宙": .4};
+// What else would hide a face behind them (the hand with the gun): nobody is put there.
+const HIDES = {"比江嶋真宙": .75};
 const photoOf = p => STANDING[p.key] ? STANDING[p.key] : readable(p.face.image) ? p.face.image : p.sheets.map(c => c.image).find(u => okImg(u) && readable(u)) || p.face.image;
 // Where the pixels are read the address is another one: the copy the browser keeps from a plain <img> can't be read.
 const own = u => u + (u.includes("?") ? "&" : "?") + "photo=1";
@@ -636,8 +636,8 @@ const cutout = p => load(own(photoOf(p)), true).then(i => new Promise(ok => {
   })).catch(() => null);
 // The owner wants these in the photo of the year whatever their picture is like and however little they played.
 const INVITED = {"2025": ["庵原郷"], "2026": ["青木四月", "終夜依", "蓮比翼", "ryujikube", "宗方雷"]};
-// Of those, in the front row: two faces in one picture, or sitting on a chair, would be hidden behind others.
-const AHEAD = new Set(["宗方雷", "庵原郷"]);
+// Of those, in the front row: sitting on a chair, he would be hidden behind others.
+const AHEAD = new Set(["庵原郷"]);
 let shown = "", drawn = Promise.resolve();
 // Draws the year once its font is there, and is done when the last digit is. Never holds the photo back for long:
 // in a page that is not on screen the animation does not move.

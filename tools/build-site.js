@@ -559,6 +559,7 @@ async function main() {
   chars.push(...await houkagoChars(token));
   chars.push(...await mamonoChars(token));
   fs.writeFileSync(path.join(OUT, "data.json"), JSON.stringify({ generatedAt: new Date().toISOString(), years: runs.years, chars }));
+  fs.cpSync(path.join(ROOT, "web", "standing"), path.join(OUT, "standing"), { recursive: true });   // cut-outs for the group photo
   for (const f of ["favicon.svg", "banner.svg", "gallery.html", "year.html", "crowla-light.png", "crowla-dark.png", "og.jpg"]) fs.copyFileSync(path.join(ROOT, "web", f), path.join(OUT, f));
   // …/year2022/: one copy of year.html for each year with a 卓報告 date. Its links and files are those of the folder above.
   const yearPage = fs.readFileSync(path.join(ROOT, "web", "year.html"), "utf8");
