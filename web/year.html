@@ -561,7 +561,7 @@ function boxed(i){
 // 宗方's second picture shows him with his wife: he alone is cut out of it, in web/standing/.
 const STANDING = {"liselotte": "https://image.iaproject.app/de85b850-6b49-4103-8b69-731afc4a6ff9", "佐々倉漣": "https://image.iaproject.app/14efe7c2-6c61-4dfa-a90b-93c047d6e16a", "宗方雷": "standing/munakata-azuma.webp",
   "須蛇宮夏子": "https://image.iaproject.app/9d0b2f61-9891-4c16-8329-48de421cc087",
-  "村瀬羊弌": "https://image.iaproject.app/0e9d4b80-8c9a-42c8-9e81-c38ef37e6dc1", "四藤傑": "https://image.iaproject.app/b5273d66-0020-4b1a-a3ee-3e2ae56af878",
+  "四藤傑": "https://image.iaproject.app/b5273d66-0020-4b1a-a3ee-3e2ae56af878",
   "felixexton": "standing/felix-exton.webp"};   // 四藤: the larger one of his sheets, half-length as the owner wants; Felix: a copy, as the page may not read the pixels of the one on his sheet
 // Everyone in the photo is given the same height, except these: Liselotte is 132cm beside about 172cm, and
 // 比江嶋's picture has a raised gun above a bent figure, which makes the figure itself small.
@@ -644,6 +644,8 @@ const ROOM = {"2024": 1, "2025": 3};   // more behind than usual, so that the in
 const AHEAD = new Set(["庵原郷", "宵宮燈子"]);
 // Their face is far below the top of the picture (a tall hat): on the higher step behind, or it would be hidden.
 const HIGH = new Set(["ceriusvonabend"]);
+// The owner does not want these in the group photo.
+const ABSENT = new Set(["matthewmillermorris"]);
 // Never left out for want of room in a year they played: one more behind.
 const KEEP = new Set(["須蛇宮陽彦"]);
 // Holds something long and low to the right: nobody nearest stands there.
@@ -683,9 +685,9 @@ async function prepared(year){
 async function photo(year, faces){
   shown = year;
   if (await prepared(year) || shown !== year) return;
-  const isTall = s => s.r > .25 && s.r < .56, gone = Promise.all(lostOf(year).map(cutout));
+  const isTall = s => s.r > .25 && s.r < .56, gone = Promise.all(lostOf(year).filter(p => !ABSENT.has(p.key)).map(cutout));
   const asked = INVITED[year] || [], guests = Promise.all(faces.filter(p => asked.includes(p.key)).map(p => cutout(p).then(s => s && {...s, guest: true})));
-  faces = faces.filter(p => !asked.includes(p.key));
+  faces = faces.filter(p => !asked.includes(p.key) && !ABSENT.has(p.key));
   let seen = (await Promise.all(faces.slice(0, 18).map(shape))).filter(Boolean);
   // Not enough for two rows: look further down the list (a year of mostly bust pictures, such as 2023).
   for (let i = 18; shown === year && i < faces.length && seen.filter(isTall).length < (i < 34 ? asked.length ? 17 : 12 : 7); i += 16)
