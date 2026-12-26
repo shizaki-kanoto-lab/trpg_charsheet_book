@@ -635,9 +635,11 @@ const cutout = p => load(own(photoOf(p)), true).then(i => new Promise(ok => {
     } catch { ok(null); }
   })).catch(() => null);
 // The owner wants these in the photo of the year whatever their picture is like and however little they played.
-const INVITED = {"2025": ["庵原郷"], "2026": ["青木四月", "終夜依", "蓮比翼", "ryujikube", "宗方雷"]};
+const INVITED = {"2025": ["庵原郷"], "2026": ["青木四月", "終夜依", "蓮比翼", "ryujikube", "宗方雷", "庵原郷"]};
 // Of those, in the front row: sitting on a chair, he would be hidden behind others.
 const AHEAD = new Set(["庵原郷"]);
+// Their face is far below the top of the picture (a tall hat): on the higher step behind, or it would be hidden.
+const HIGH = new Set(["ceriusvonabend"]);
 // These two stand side by side in the front row of that year.
 const PAIR = {"2026": ["瀧雲雀", "ryujikube"]};
 let shown = "", drawn = Promise.resolve();
@@ -716,7 +718,9 @@ function lineup(alive, lost, tall){
     B = mix(back, crowd ? lb : [...guests, ...lb]);
     if (crowd){
       // More than one row behind holds: every other one stands a step higher, never one of the invited.
-      const low = mix(B.splice(0, Math.max(0, Math.ceil((B.length + guests.length) / 2) - guests.length)), guests), high = B;
+      const n = Math.max(0, Math.ceil((B.length + guests.length) / 2) - guests.length), up = B.filter(s => HIGH.has(s.p.key)), rest = B.filter(s => !up.includes(s));
+      const low = mix(rest.splice(0, n), guests), high = rest;
+      high.splice(high.length >> 1, 0, ...up);
       for (const s of high) s.down = -h * (phone ? .1 : .11);
       B = low.flatMap((s, i) => high[i] ? [s, high[i]] : [s]).concat(high.slice(low.length));
     }
