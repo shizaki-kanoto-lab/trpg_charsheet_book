@@ -69,6 +69,15 @@ a{color:inherit} img{display:block}
 .years a:not([aria-current]):hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .stage h1{position:absolute;left:0;right:0;top:clamp(54px,8svh,84px);margin:0;text-align:center;font-family:var(--f-mincho);font-weight:800;
   font-size:min(33vw,46svh,460px);line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.dg{display:inline-block}
+@media (prefers-reduced-motion:no-preference){
+  /* The digits are drawn one after another, each from its left edge; the photo comes when they are done (drawYear). */
+  .dg{clip-path:polygon(-10% -10%,-10% -10%,-50% 110%,-50% 110%)}
+  .draw .dg{animation:draw .62s cubic-bezier(.5,.05,.2,1) both;animation-delay:calc(var(--i)*170ms)}
+  @keyframes draw{to{clip-path:polygon(-10% -10%,150% -10%,110% 110%,-50% 110%)}}
+  .wait{animation:late .3s 2s both}
+  @keyframes late{from{opacity:0}}
+}
 .stage h1 small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .row{position:absolute;left:50%;display:flex;align-items:flex-end;justify-content:center;transform:translateX(-50%);width:max-content}
 .row.back{bottom:13%;height:60%;z-index:1}
@@ -87,6 +96,7 @@ a{color:inherit} img{display:block}
 }
 .wait{position:absolute;left:0;right:0;bottom:22%;margin:0;text-align:center;font-family:var(--f-mincho);font-weight:700;letter-spacing:.08em}
 .row:not(:empty)~.wait{display:none}
+.stage:has(.wait)~main .lead{visibility:hidden}   /* the names come in above it and would push it down */
 /* On the line between the photo and the names, until the page is scrolled: the first screen looks complete. */
 .edge{position:relative;height:0;z-index:10}
 .godown{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;
@@ -439,7 +449,7 @@ function render(){
   $("root").innerHTML = `
   <header class="stage${bare ? " bare" : ""}">
     <nav class="years wrap" aria-label="年">${keys.map(k => `<a href="year${k}/"${k === year ? ` aria-current="page"` : ""}>${k}</a>`).join("")}</nav>
-    <h1>${year}<small>年のシザキカノトのTRPGキャラクター</small></h1>
+    <h1 id="year">${[...year].map((c, i) => `<span class="dg" style="--i:${i}" aria-hidden="true">${c}</span>`).join("")}<small>${year}年のシザキカノトのTRPGキャラクター</small></h1>
     <div class="row back" id="back"></div><div class="row front" id="front"></div><div class="row near" id="near"></div>${bare ? "" : `<p class="wait" id="wait" role="status">集合写真を並べています…</p>`}
   </header>
   ${bare ? "" : `<div class="edge"><button class="godown${scrollY > 40 ? " off" : ""}" id="godown" type="button" aria-label="下に続きます"><svg viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 1v15M1 10l6 6 6-6"/></svg></button></div>`}
@@ -459,6 +469,7 @@ function render(){
   <p class="home"><a href="gallery.html">← キャラクター一覧へ</a></p>
   ${FOOT}`;
   fanData(y, year);
+  drawn = drawYear($("year"), year);
   if (!bare) photo(year, facesOf(y, year));
   reveal();
 }
@@ -615,7 +626,16 @@ const cutout = p => load(own(photoOf(p)), true).then(i => new Promise(ok => {
       o.toBlob(b => ok(b ? {p, r: cw / ch, src: URL.createObjectURL(b), cut: !isFull(cw / ch, foot / cw), head: headAt((x, y) => d[at(x + x0, y + y0) + 3] > 40, 0, cw - 1, 0, ch - 1, cw)} : null));
     } catch { ok(null); }
   })).catch(() => null);
-let shown = "";
+let shown = "", drawn = Promise.resolve();
+// Draws the year once its font is there, and is done when the last digit is. Never holds the photo back for long:
+// in a page that is not on screen the animation does not move.
+async function drawYear(h, year){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const most = ms => new Promise(ok => setTimeout(ok, ms));
+  await Promise.race([document.fonts.load(`800 100px ${getComputedStyle(h).fontFamily}`, year).catch(() => {}), most(1200)]);
+  h.classList.add("draw");
+  await Promise.race([Promise.all(h.getAnimations({subtree: true}).map(a => a.finished)).catch(() => {}), most(1800)]);
+}
 // Who is in the photo, with small pictures: made when the site is published (tools/year-thumbs.js), as working it out
 // here takes every full-size picture. False where there is none; ?fresh is how that tool asks for the long way.
 async function prepared(year){
@@ -627,6 +647,7 @@ async function prepared(year){
     if (!lists[0].length && !lists[1].length) return false;
     const all = Promise.all([...lists[0], ...lists[1]].map(s => new Promise(ok => { const i = new Image(); i.referrerPolicy = "no-referrer"; i.onload = i.onerror = ok; i.src = s.src; })));
     await Promise.race([all, new Promise(ok => setTimeout(ok, 3000))]);   // the last ones may come in later
+    await drawn;
     if (shown !== year || !$("front")) return true;
     $("wait")?.remove();
     lineup(...($("front").parentNode.lineup = lists));
@@ -642,6 +663,7 @@ async function photo(year, faces){
   for (let i = 18; shown === year && i < faces.length && seen.filter(isTall).length < (i < 34 ? 12 : 7); i += 16)
     seen = seen.concat((await Promise.all(faces.slice(i, i + 16).map(shape))).filter(Boolean));
   const lost = (await gone).filter(Boolean);
+  await drawn;
   if (shown !== year || !$("front")) return;
   const tall = seen.filter(isTall), st = $("front").parentNode;
   // They stand only when the full-length pictures are not outnumbered by busts of those lost (2023).
