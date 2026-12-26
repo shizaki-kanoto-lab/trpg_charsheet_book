@@ -639,6 +639,7 @@ const cutout = p => load(own(photoOf(p)), true).then(i => new Promise(ok => {
   })).catch(() => null);
 // The owner wants these in the photo of the year whatever their picture is like and however little they played.
 const INVITED = {"2024": ["掌野佑里那", "瀧雪加", "felixexton", "四藤傑"], "2025": ["庵原郷", "須蛇宮夏子", "尼野真臣", "若泉虎", "村瀬羊弌", "oliverloake", "八榎樫礼慈", "宵宮燈子"], "2026": ["青木四月", "終夜依", "蓮比翼", "ryujikube", "宗方雷", "庵原郷"]};
+const ROOM = {"2024": 1, "2025": 1};   // more behind than usual, so that the invited push nobody out
 // Of those, in the front row: sitting on a chair, he would be hidden behind others.
 const AHEAD = new Set(["庵原郷"]);
 // Their face is far below the top of the picture (a tall hat): on the higher step behind, or it would be hidden.
@@ -716,7 +717,7 @@ function lineup(alive, lost, tall){
     const cut = [...alive, ...lost].filter(s => s.guest || s.cut && lost.includes(s)), full = lost.filter(s => !s.cut).sort((a, b) => (a.k || 1) - (b.k || 1));   // the short ones in front
     const lf = [...ahead, ...full.slice(0, phone ? 2 : 4)], lb = full.slice(lf.length - ahead.length);   // in front, where nobody hides them
     alive = alive.filter(s => !s.guest && !two.includes(s));
-    const front = take(alive, hf, w * .96 - sum(lf, hf), phone && two.length ? 0 : 1), back = alive.slice(front.length, front.length + Math.max(0, front.length + lf.length + (phone ? 0 : 1 + ahead.filter(s => s.guest).length * (few ? 3 : 1) + (few && guests.length ? 1 : 0)) - lb.length));
+    const front = take(alive, hf, w * .96 - sum(lf, hf), phone && two.length ? 0 : 1), back = alive.slice(front.length, front.length + Math.max(0, front.length + lf.length + (phone ? 0 : 1 + ahead.filter(s => s.guest).length * (few ? 3 : 1) + (ROOM[shown] || 0)) - lb.length));
     F = mix(front, lf);
     if (two.length){ F.splice(F.indexOf(two[1]), 1); F.splice(F.indexOf(two[0]) + 1, 0, two[1]); }
     const crowd = back.length + lb.length + guests.length > F.length + 2;
