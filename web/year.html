@@ -646,6 +646,8 @@ const AHEAD = new Set(["庵原郷", "宵宮燈子"]);
 const HIGH = new Set(["ceriusvonabend"]);
 // The owner does not want these in the group photo.
 const ABSENT = new Set(["matthewmillermorris"]);
+// The picture ends at the shins: in the front row it goes down to the edge of the photo, a little larger so that the head stays.
+const SHINS = new Set(["賽宮貴往"]);
 // Never left out for want of room in a year they played: one more behind.
 const KEEP = new Set(["須蛇宮陽彦"]);
 // Holds something long and low to the right: nobody nearest stands there.
@@ -726,6 +728,7 @@ function lineup(alive, lost, tall){
     const front = take(alive, hf, w * .96 - sum(lf, hf), phone && two.length ? 0 : 1), back = alive.slice(front.length, front.length + Math.max(0, front.length + lf.length + (phone ? 0 : 1 + ahead.filter(s => s.guest).length * (few ? 3 : 1) + Math.min(phone ? 1 : 9, ROOM[shown] || 0)) - lb.length));
     back.push(...alive.slice(front.length + back.length).filter(s => KEEP.has(s.p.key)));
     F = mix(front, lf);
+    for (const s of F) if (SHINS.has(s.p.key)){ s.down = h * .035 + 1; s.k = (s.k || 1) * (hf + s.down) / hf; }   // .035: .row.front
     if (two.length){ F.splice(F.indexOf(two[1]), 1); F.splice(F.indexOf(two[0]) + 1, 0, two[1]); }
     const crowd = back.length + lb.length + guests.length > F.length + 2;
     B = mix(back, crowd ? lb : [...guests, ...lb]);
