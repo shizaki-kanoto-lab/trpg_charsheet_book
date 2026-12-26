@@ -51,7 +51,7 @@ const WEBP = `async src => {
 const LISTS = `(async () => {
   const [alive, lost, tall] = document.querySelector(".stage").lineup, webp = ${WEBP};
   const small = async s => {
-    const {r, full, head, cut} = s, o = {key: s.p.key, r, full, head, cut, src: s.src};
+    const {r, full, head, cut, guest} = s, o = {key: s.p.key, r, full, head, cut, guest, src: s.src};
     try { o.data = await webp(s.src); } catch (e) { if (s.src.startsWith("blob:")) throw e; }
     return o;
   };

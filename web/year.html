@@ -633,6 +633,8 @@ const cutout = p => load(own(photoOf(p)), true).then(i => new Promise(ok => {
       o.toBlob(b => ok(b ? {p, r: cw / ch, src: URL.createObjectURL(b), cut: !isFull(cw / ch, foot / cw), head: headAt((x, y) => d[at(x + x0, y + y0) + 3] > 40, 0, cw - 1, 0, ch - 1, cw)} : null));
     } catch { ok(null); }
   })).catch(() => null);
+// The owner wants these in the photo of the year whatever their picture is like and however little they played.
+const INVITED = {"2026": ["青木四月", "終夜依", "蓮比翼", "ryujikube", "宗方雷"]};
 let shown = "", drawn = Promise.resolve();
 // Draws the year once its font is there, and is done when the last digit is. Never holds the photo back for long:
 // in a page that is not on screen the animation does not move.
@@ -665,17 +667,19 @@ async function photo(year, faces){
   shown = year;
   if (await prepared(year) || shown !== year) return;
   const isTall = s => s.r > .25 && s.r < .56, gone = Promise.all(lostOf(year).map(cutout));
+  const asked = INVITED[year] || [], guests = Promise.all(faces.filter(p => asked.includes(p.key)).map(p => cutout(p).then(s => s && {...s, guest: true})));
+  faces = faces.filter(p => !asked.includes(p.key));
   let seen = (await Promise.all(faces.slice(0, 18).map(shape))).filter(Boolean);
   // Not enough for two rows: look further down the list (a year of mostly bust pictures, such as 2023).
-  for (let i = 18; shown === year && i < faces.length && seen.filter(isTall).length < (i < 34 ? 12 : 7); i += 16)
+  for (let i = 18; shown === year && i < faces.length && seen.filter(isTall).length < (i < 34 ? asked.length ? 17 : 12 : 7); i += 16)
     seen = seen.concat((await Promise.all(faces.slice(i, i + 16).map(shape))).filter(Boolean));
-  const lost = (await gone).filter(Boolean);
+  const lost = (await gone).filter(Boolean), extra = (await guests).filter(Boolean);
   await drawn;
   if (shown !== year || !$("front")) return;
   const tall = seen.filter(isTall), st = $("front").parentNode;
   // They stand only when the full-length pictures are not outnumbered by busts of those lost (2023).
   const stand = tall.length > 2 && lost.filter(s => s.cut).length <= tall.length;
-  st.lineup = [stand ? tall : seen, lost, stand];
+  st.lineup = [[...extra, ...(stand ? tall : seen)], lost, stand];
   $("wait")?.remove();
   lineup(...st.lineup);
 }
@@ -687,16 +691,25 @@ function lineup(alive, lost, tall){
   const mix = (a, b) => { const o = middle(a), n = o.length; b.forEach((s, i) => o.splice(Math.round((i + .5) * n / b.length) + i, 0, s)); return o; };
   let F, B, N = [], three = false;
   if (tall){
-    for (const s of [...alive, ...lost]){ s.k = SIZE[s.p.key]; s.head = HEAD[s.p.key] ?? s.head; }
-    const hf = h * (phone ? .52 : .68), hb = h * (phone ? .47 : .6), ov = phone ? 14 : 8;
+    for (const s of [...alive, ...lost]){ s.k = SIZE[s.p.key]; s.head = HEAD[s.p.key] ?? s.head; s.down = 0; }
+    const guests = alive.filter(s => s.guest && !s.cut), few = !guests.length;
+    alive = alive.filter(s => !s.guest || s.cut);
+    const hf = h * (phone ? few ? .52 : .47 : .68), hb = h * (phone ? few ? .47 : .42 : .6), ov = phone ? 14 : 8;
     const wide = (s, height) => s.r * height * (s.k || 1) - ov * 2, sum = (l, height) => l.reduce((x, s) => x + wide(s, height), 0);
     // Take as many as the width holds, the front row first.
     const take = (from, height, room, least) => { let x = 0; const out = []; for (const s of from){ const d = wide(s, height); if (out.length >= least && x + d > room) break; x += d; out.push(s); } return out; };
     // Those cut off at the bottom are nearest, before the standing ones: the edge of the photo is where they end.
-    const cut = lost.filter(s => s.cut), full = lost.filter(s => !s.cut).sort((a, b) => (a.k || 1) - (b.k || 1));   // the short ones in front
+    const cut = [...alive, ...lost].filter(s => s.guest || s.cut && lost.includes(s)), full = lost.filter(s => !s.cut).sort((a, b) => (a.k || 1) - (b.k || 1));   // the short ones in front
     const lf = full.slice(0, phone ? 2 : 4), lb = full.slice(lf.length);   // in front, where nobody hides them
+    alive = alive.filter(s => !s.guest);
     const front = take(alive, hf, w * .96 - sum(lf, hf), 1), back = alive.slice(front.length, front.length + Math.max(0, front.length + lf.length + (phone ? 0 : 1) - lb.length));
     F = mix(front, lf); B = mix(back, lb);
+    if (!few){
+      // More than one row behind holds: every other one stands a step higher, never one of the invited.
+      const low = mix(B.splice(0, Math.max(0, Math.ceil((B.length + guests.length) / 2) - guests.length)), guests), high = B;
+      for (const s of high) s.down = -h * (phone ? .1 : .11);
+      B = low.flatMap((s, i) => high[i] ? [s, high[i]] : [s]).concat(high.slice(low.length));
+    }
     F.row = {height: hf, ov: Math.max(-w * .012, (l => l.reduce((x, s) => x + s.r * hf * (s.k || 1), 0) - w * .98)(F) / 2 / Math.max(1, F.length))}; B.row = {height: hb, bottom: h * (phone ? .17 : .15)};
     N = cut; N.row = {height: h * (phone ? .27 : .38), bottom: 0};
   } else {
@@ -749,7 +762,7 @@ function lineup(alive, lost, tall){
   for (const [id, l, n] of [["back", B, 0], ["front", F, 2], ["near", N, 6]]){
     const el = $(id); el.classList.add("set"); if (l.row) el.style.height = `${l.row.height}px`; if (l.row) el.style.bottom = l.row.bottom === undefined ? "" : `${l.row.bottom}px`;
     if (!l.length){ el.innerHTML = ""; continue; }
-    el.innerHTML = l.map((s, i) => fig(s, i + n)).join("");
+    el.innerHTML = l.map((s, i) => [s.down < 0 ? 0 : 1, fig(s, i + n)]).sort((a, b) => a[0] - b[0]).map(x => x[1]).join("");   // the higher ones behind
   }
   const names = l => l.map(s => `<a href="${linkOf(s.p)}" target="_blank" rel="noopener">${esc(s.p.name)}</a>`).join("、");
   $("cap").hidden = false;
