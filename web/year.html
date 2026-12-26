@@ -264,7 +264,7 @@ const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const store = {get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} }};
 function hue(str){ let h=0; for (const c of String(str)) h=(h*31+c.codePointAt(0))%360; return h; }
 const tint = n => `hsl(${hue(n)} 30% 34%)`;
-const okImg = u => /^https?:\/\//.test(String(u||"")) || /^img\/[0-9a-f]+\.(png|jpg|gif|webp)$/.test(String(u||""));
+const okImg = u => /^https?:\/\//.test(String(u||"")) || /^(img\/[0-9a-f]+|standing\/[a-z-]+)\.(png|jpg|gif|webp)$/.test(String(u||""));
 const isLost = c => (c.tags||[]).includes("ロスト");
 const NO_SCENARIOS = new Set(["ケダモノオペラ"]);
 /* System order: CoC 6th, CoC 7th, Emoklore, then the rest in 50音順. */

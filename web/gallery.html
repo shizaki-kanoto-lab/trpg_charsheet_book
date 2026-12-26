@@ -421,7 +421,7 @@ const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const store = {get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} }};
 function hue(str){ let h=0; for (const c of String(str)) h=(h*31+c.codePointAt(0))%360; return h; }
 const tint = n => `hsl(${hue(n)} 30% 34%)`;
-const okImg = u => /^https?:\/\//.test(String(u||"")) || /^img\/[0-9a-f]+\.(png|jpg|gif|webp)$/.test(String(u||""));
+const okImg = u => /^https?:\/\//.test(String(u||"")) || /^(img\/[0-9a-f]+|standing\/[a-z-]+)\.(png|jpg|gif|webp)$/.test(String(u||""));
 const isLost = c => (c.tags||[]).includes("ロスト");
 const SYS_SHORT = {"クトゥルフ神話TRPG 6版":"CoC6th", "クトゥルフ神話TRPG 7版":"CoC7th", "エモクロアTRPG":"emoklore", "ガイアケアTRPG":"GaiaCare",
   "ダブルクロス The 3rd Edition":"Double Cross", "ケダモノオペラ":"Kedamono Opera", "ほうかご探報":"Houkago Tanpou", "マモノスクランブル":"Mamono Scramble", "ソード・ワールド2.5":"SW 2.5", "ソード・ワールド2.0":"SW 2.0"};

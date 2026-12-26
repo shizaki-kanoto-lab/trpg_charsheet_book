@@ -134,6 +134,7 @@ const PICTURE_OF = { "一文字紅": /^クトゥルフ/ };
 // Sheets shown with another of their pictures than the first (いあきゃら holds several, the sheet book keeps one).
 const SHEET_PICTURE = {
   "https://iachara.com/view/6400658": "https://image.iaproject.app/5c13b6fb-6da2-409b-8705-4081e5d805f1",   // 須蛇宮 合歓彦: the 2nd
+  "https://iachara.com/view/15062304": "standing/ryuji-kube.webp",   // Ryuji Kube: given by the owner, not on いあきゃら
 };
 function usePictureOf(chars) {
   for (const c of chars) if (SHEET_PICTURE[c.sourceUrl]) c.image = SHEET_PICTURE[c.sourceUrl];
@@ -559,7 +560,7 @@ async function main() {
   chars.push(...await houkagoChars(token));
   chars.push(...await mamonoChars(token));
   fs.writeFileSync(path.join(OUT, "data.json"), JSON.stringify({ generatedAt: new Date().toISOString(), years: runs.years, chars }));
-  fs.cpSync(path.join(ROOT, "web", "standing"), path.join(OUT, "standing"), { recursive: true });   // cut-outs for the group photo
+  fs.cpSync(path.join(ROOT, "web", "standing"), path.join(OUT, "standing"), { recursive: true });   // pictures the site carries itself
   for (const f of ["favicon.svg", "banner.svg", "gallery.html", "year.html", "crowla-light.png", "crowla-dark.png", "og.jpg"]) fs.copyFileSync(path.join(ROOT, "web", f), path.join(OUT, f));
   // …/year2022/: one copy of year.html for each year with a 卓報告 date. Its links and files are those of the folder above.
   const yearPage = fs.readFileSync(path.join(ROOT, "web", "year.html"), "utf8");
