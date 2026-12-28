@@ -530,6 +530,8 @@ async function main() {
   const chars = [];
   let reused = 0;
   for (const page of pages) {
+    // A ケダモノ here only stands in for the キャラ column of 通過記録: the character itself is read from ケダモノオペラCS.
+    if (prop(page.properties["システム"]) === "ケダモノオペラ") continue;
     const old = prev.get(page.url);
     const same = old && old.updatedAt === (Date.parse(page.last_edited_time) || 0);
     const body = same ? { notes: old.notes, palette: old.palette, piece: old.piece } : await pageBody(token, page.id);

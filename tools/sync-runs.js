@@ -116,7 +116,8 @@ async function main() {
     .map(r => `${label(r)}（通過記録 ${r.system} / 卓報告 ${[...new Set(r.taku.map(id => takuById.get(id)?.system))].join("・")}）`);
   // A row whose sheet no longer lists that scenario.
   const listed = new Set(runs.map(r => r.sheet.id + "|" + notionScenarioKey(r.base)));
-  const goneRows = rows.filter(r => r.chars.length && !r.chars.some(id => listed.has(id + "|" + notionScenarioKey(r.title))) && takuOfName(r.title).every(t => !r.chars.some(id => listed.has(id + "|" + notionScenarioKey(t)))));
+  // (a ケダモノ has no シナリオ lines: its rows are made by the 卓通知Bot from ケダモノオペラCS)
+  const goneRows = rows.filter(r => r.chars.length && r.system !== "ケダモノオペラ" && !r.chars.some(id => listed.has(id + "|" + notionScenarioKey(r.title))) && takuOfName(r.title).every(t => !r.chars.some(id => listed.has(id + "|" + notionScenarioKey(t)))));
   const gone = goneRows.map(label);
   // --prune: a row the sheet no longer lists goes to the trash (restorable in Notion), for sheets
   // whose シナリオ欄 is washed from the source site (いあきゃら, キャラッシュ) and for エモクロア sheets,
