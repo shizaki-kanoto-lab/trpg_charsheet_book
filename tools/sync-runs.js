@@ -16,7 +16,7 @@
 // in 通過記録 is left alone, so it can be run again after the sheets are fixed.
 
 const { NOTION_DEFAULT_DB, NOTION_GAP_MS, notionDbId, notionRequest, notionSleep, notionScenarioKey } = require("../extension/notion.js");
-const { RUNS_SYSTEM: SYSTEM, runsSystemsAgree: systemsAgree, runsPlOf, runsLoad, runsIndex, runsLabel, runsCreate, runsPlanRefresh, runsApplyRefresh } = require("../extension/runs.js");
+const { STAND_IN_SYSTEMS, RUNS_SYSTEM: SYSTEM, runsSystemsAgree: systemsAgree, runsPlOf, runsLoad, runsIndex, runsLabel, runsCreate, runsPlanRefresh, runsApplyRefresh } = require("../extension/runs.js");
 
 async function main() {
   const token = process.env.NOTION_TOKEN;
@@ -116,8 +116,8 @@ async function main() {
     .map(r => `${label(r)}（通過記録 ${r.system} / 卓報告 ${[...new Set(r.taku.map(id => takuById.get(id)?.system))].join("・")}）`);
   // A row whose sheet no longer lists that scenario.
   const listed = new Set(runs.map(r => r.sheet.id + "|" + notionScenarioKey(r.base)));
-  // (a ケダモノ has no シナリオ lines: its rows are made by the 卓通知Bot from ケダモノオペラCS)
-  const goneRows = rows.filter(r => r.chars.length && r.system !== "ケダモノオペラ" && !r.chars.some(id => listed.has(id + "|" + notionScenarioKey(r.title))) && takuOfName(r.title).every(t => !r.chars.some(id => listed.has(id + "|" + notionScenarioKey(t)))));
+  // (characters with their own database have no シナリオ lines: the 卓通知Bot makes their rows)
+  const goneRows = rows.filter(r => r.chars.length && !STAND_IN_SYSTEMS.has(r.system) && !r.chars.some(id => listed.has(id + "|" + notionScenarioKey(r.title))) && takuOfName(r.title).every(t => !r.chars.some(id => listed.has(id + "|" + notionScenarioKey(t)))));
   const gone = goneRows.map(label);
   // --prune: a row the sheet no longer lists goes to the trash (restorable in Notion), for sheets
   // whose シナリオ欄 is washed from the source site (いあきゃら, キャラッシュ) and for エモクロア sheets,

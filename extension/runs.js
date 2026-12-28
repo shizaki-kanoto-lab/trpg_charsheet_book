@@ -19,6 +19,9 @@ const RUNS_SYSTEM = {
   "フタリソウサ": "フタリソウサ", "トーキョーN◎VA THE AXLERATION": "トーキョーNOVA",
 };
 const RUN_SYSTEMS = new Set(["CoC", "emoklore", "Kutulu", "gaiacare", "dx3rd", "フタリソウサ", "キズナバレット", "トーキョーNOVA", "ケダモノオペラ", "マダミス", "シノビガミ", "他システム"]);
+// Systems whose characters live in their own Notion databases (ケダモノオペラCS, …). Their pages in the sheet book
+// are made by the 卓通知Bot, only to be picked in 通過記録's キャラ column.
+const STAND_IN_SYSTEMS = new Set(["ケダモノオペラ", "マモノスクランブル", "ほうかご探報", "ゆうやけこやけ"]);
 // A sheet and a run whose systems differ but go together: ガイアケア and エモクロア share one character
 // sheet, and a 「他システム」 session can be played with any sheet (both confirmed 2026-11-10).
 const RUNS_SAME_SHEET = [["gaiacare", "emoklore"]];
@@ -326,5 +329,5 @@ async function runsApplyUpdate(token, plan, onEach = () => {}) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { RUNS_DB, TAKU_DB, RUNS_SYSTEM, RUN_SYSTEMS, runsSystemsAgree, runsPlOf, runsSeriesOf, runsLoad, runsIndex, runsLabel, runsCreate, runsAddForSheets, runsPlanRefresh, runsApplyRefresh, runsPlanUpdate, runsApplyUpdate };
+  module.exports = { STAND_IN_SYSTEMS, RUNS_DB, TAKU_DB, RUNS_SYSTEM, RUN_SYSTEMS, runsSystemsAgree, runsPlOf, runsSeriesOf, runsLoad, runsIndex, runsLabel, runsCreate, runsAddForSheets, runsPlanRefresh, runsApplyRefresh, runsPlanUpdate, runsApplyUpdate };
 }

@@ -12,7 +12,7 @@ const fs = require("fs");
 const path = require("path");
 const { gsImageFor } = require("../extension/gsheet.js");
 const { NOTION_DEFAULT_DB, NOTION_GAP_MS, notionDbId, notionRequest, notionSleep, notionSplitHo, notionScenarioKey, notionSameScenario } = require("../extension/notion.js");
-const { RUNS_DB } = require("../extension/runs.js");
+const { RUNS_DB, STAND_IN_SYSTEMS } = require("../extension/runs.js");
 
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(ROOT, "site");
@@ -530,8 +530,8 @@ async function main() {
   const chars = [];
   let reused = 0;
   for (const page of pages) {
-    // A ケダモノ here only stands in for the キャラ column of 通過記録: the character itself is read from ケダモノオペラCS.
-    if (prop(page.properties["システム"]) === "ケダモノオペラ") continue;
+    // These only stand in for the キャラ column of 通過記録: the characters themselves are read from their own databases.
+    if (STAND_IN_SYSTEMS.has(prop(page.properties["システム"]))) continue;
     const old = prev.get(page.url);
     const same = old && old.updatedAt === (Date.parse(page.last_edited_time) || 0);
     const body = same ? { notes: old.notes, palette: old.palette, piece: old.piece } : await pageBody(token, page.id);
