@@ -147,6 +147,9 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .rv .boxes i{transform:scale(0);transition:transform .5s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--k)*9ms + .15s)}.rv.in .boxes i{transform:none}
 .ends{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr}
 .ends li{position:relative;display:flex;align-items:flex-end;min-height:clamp(230px,30vw,380px);overflow:hidden;padding:26px max(20px,3vw)}
+/* Without a picture it is only as tall as its words, and the narrower one beside one with a picture. */
+.ends .plain{min-height:0;padding-block:clamp(34px,4vw,52px)}
+@media (min-width:641px){.ends:has(.epl:not(.plain)):has(.egm.plain){grid-template-columns:3fr 2fr}.ends:has(.epl.plain):has(.egm:not(.plain)){grid-template-columns:2fr 3fr}}
 .ends .epl{background:#FFFCF5;color:var(--fink)}.ends .egm{background:var(--fink);color:#FFFCF5}
 .ends a{position:absolute;right:0;bottom:0;top:16px;width:46%}.ends a+a{right:32%}
 .ends a img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
@@ -181,6 +184,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .cast>li{grid-column:span 2;display:grid;grid-template-columns:42% 1fr;gap:16px;align-items:start}
 .cast>li.b{grid-column:span 3;grid-template-columns:46% 1fr;gap:22px}
 .cast>li.a{grid-column:1/-1;grid-template-columns:minmax(0,5fr) 7fr;gap:clamp(20px,4vw,56px);align-items:center}
+.once{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.25rem,2.2vw,1.6rem);margin:clamp(44px,6vw,72px) 0 20px}.once span{font-size:.7em;color:var(--muted);margin-left:.4em}
 .cast .pic{aspect-ratio:3/5}
 .cast .a .pic{aspect-ratio:4/5}
 .who{margin:0;font-size:1.08rem;line-height:1.4}.who a{text-decoration:none}
@@ -221,7 +225,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
   .month{padding:8px 9px}.month b{font-size:2.9rem}.month span{font-size:.82rem}
   .one .nm{font-size:.88rem;margin-top:5px}.one .t{font-size:.7rem}
   .plays i{--b:14px}.boxes{gap:3px}.cal,.cal li{gap:2px}.cal li{grid-template-columns:2em repeat(31,1fr)}.cal li b{font-size:.8rem}.plays .cal i{width:100%;height:auto}.plays .cal i.see{border-width:1px}.sys{grid-template-columns:1fr 1fr;gap:26px 18px}.sys .big h3{font-size:1.25rem}
-  .ends{grid-template-columns:1fr}.ends li{min-height:220px}.ends .egm{min-height:150px}
+  .ends{grid-template-columns:1fr}.ends li:not(.plain){min-height:220px}.ends .egm:not(.plain){min-height:150px}
   .cast>li,.cast>li.b,.cast>li.a{grid-column:1/-1;grid-template-columns:40% 1fr;gap:16px;align-items:start}
   .cast>li.a{grid-template-columns:1fr}.a .log.long{columns:1}
   .others img:nth-child(n+4){display:none}
@@ -237,6 +241,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .themesw{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));z-index:20;
   width:42px;height:42px;box-shadow:0 6px 18px rgba(0,0,0,.14);border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--paper) 88%,transparent);
   color:var(--ink);display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+@media (max-width:640px){.themesw{transition:opacity .25s,transform .25s}.themesw.off:not(:focus-visible){opacity:0;transform:translateY(-10px);pointer-events:none}}
 .themesw:hover{border-color:var(--accent);color:var(--accent)}
 .themesw:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .themesw svg{width:18px;height:18px;display:none}
@@ -420,11 +425,13 @@ function playsHTML(year){
   const [ny, nm] = new Date(Date.now() + 9 * 3600e3).toISOString().split("-");
   const key = t => String(t).normalize("NFKC").replace(/\s+/g, "");
   const cast = l => S.people.filter(p => p.tabs.some(c => scenariosOf(c).some(x => x.date === l.date && key(l.title) && (key(x.name).startsWith(key(l.title)) || key(l.title).startsWith(key(x.name)))))).slice(0, 2);
+  // Not played yet: whoever has the scenario among their sheet's tags, still without a date.
+  const planned = l => S.people.filter(p => p.sheets.some(c => (c.tags || []).some(t => !c.dates?.[t] && key(l.title) && key(t).startsWith(key(l.title))))).slice(0, 2);
   const ends = year < ny || nm === "12" ? ["PL", "GM"].filter(k => y.last?.[k]?.title).map(k => {
-    const l = y.last[k], who = k === "PL" ? cast(l) : [];
+    const l = y.last[k], found = k === "PL" ? cast(l) : [], who = k === "PL" && l.plan && !found.length ? planned(l) : found;
     // As PL the character stands there; the 卓報告's cover is for GM, and for a session whose character isn't known.
     const cover = okImg(l.image) && !who.some(p => okImg(p.face.image));
-    return `<li class="${k === "PL" ? "epl" : "egm"}">${who.map(p => `<a href="${linkOf(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}${cover ? `<img class="cover" src="${esc(l.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<div><span>${k}卓納め　${md(l.date)}${l.plan ? "（予定）" : ""}</span><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></li>`;
+    return `<li class="${k === "PL" ? "epl" : "egm"}${cover || who.some(p => okImg(p.face.image)) ? "" : " plain"}">${who.map(p => `<a href="${linkOf(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}${cover ? `<img class="cover" src="${esc(l.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<div><span>${k}卓納め　${md(l.date)}${l.plan ? "（予定）" : ""}</span><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></li>`;
   }) : [];
   return `</div>
   <section class="plays" aria-labelledby="playsh"><div class="wrap">
@@ -449,7 +456,10 @@ function render(){
   const made = [...y.made].sort((a, b) => a.date.localeCompare(b.date) || kana(a.p, b.p));
   const months = Map.groupBy ? Map.groupBy(made, r => r.date.slice(5, 7)) : made.reduce((m, r) => m.set(r.date.slice(5, 7), [...(m.get(r.date.slice(5, 7)) || []), r]), new Map());
   // One big entry for the most played, two medium ones, then the rest; only as far as they stand out.
-  const size = i => rank[i][1].length < 3 ? "" : i === 0 ? "a" : i < 3 && rank.length > 2 && rank[2][1].length > 2 ? "b" : "";
+  const size = i => more[i][1].length < 3 ? "" : i === 0 ? "a" : i < 3 && more.length > 2 && more[2][1].length > 2 ? "b" : "";
+  // Played again only once: small, like those made in the year. A series with several episodes keeps its list.
+  const single = ([p, l]) => l.length === 1 && episodesOf(p, l[0].name, year).length < 2, more = rank.filter(x => !single(x)), once = rank.filter(single);
+  const one = (p, r, day = "") => `<a class="one${lostIn(p, year) ? " lost" : ""}" data-fan="${esc(p.key)}" href="${linkOf(p)}" target="_blank" rel="noopener">${pic(p, year)}<span class="nm">${esc(p.name)}</span><span class="t">${day}${esc(r.name)}</span></a>`;
   const bare = !made.length && !rank.length, takus = Object.values(S.years[year]?.systems || {}).reduce((s, v) => s + Object.values(v).reduce((a, b) => a + b, 0), 0);
   document.body.dataset.y = fldOf(year);
   document.title = `シザキカノトの${year}年`;
@@ -465,11 +475,13 @@ function render(){
     <p class="lead">${bare ? `${year}年は<b>${Object.keys(S.years[year].days || {}).length}日</b>で<b>${takus}卓</b>を遊びました。` : `${year}年は<b>${made.length}人</b>を新しく作り、<b>${rank.length}人</b>が継続でシナリオに行きました。`}</p>
     ${playsHTML(year)}
     ${made.length ? `<h2>この年に作ったキャラクター</h2>
-    <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b>${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li><a class="one${lostIn(r.p, year) ? " lost" : ""}" data-fan="${esc(r.p.key)}" href="${linkOf(r.p)}" target="_blank" rel="noopener">${pic(r.p, year)}<span class="nm">${esc(r.p.name)}</span><span class="t">${esc(r.name)}</span></a></li>`).join("")}`).join("")}</ul>` : ""}
+    <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b>${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li>${one(r.p, r)}</li>`).join("")}`).join("")}</ul>` : ""}
     ${rank.length ? `<h2>続けて遊んだキャラクター</h2>
-    <ol class="cast">${rank.map(([p, l], i) => `<li class="${size(i)}${lostIn(p, year) ? " lost" : ""}"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}" tabindex="-1" aria-hidden="true">${pic(p, year)}</a><div><h3 class="who"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}">${esc(p.name)}</a></h3><p class="times">この年に${l.length}回</p><ol class="log${l.length > 9 ? " long" : ""}">${l.map(r => { const eps = episodesOf(p, r.name, year); return eps.length > 1
+    ${more.length ? `<ol class="cast">${more.map(([p, l], i) => `<li class="${size(i)}${lostIn(p, year) ? " lost" : ""}"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}" tabindex="-1" aria-hidden="true">${pic(p, year)}</a><div><h3 class="who"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}">${esc(p.name)}</a></h3><p class="times">この年に${l.length}回</p><ol class="log${l.length > 9 ? " long" : ""}">${l.map(r => { const eps = episodesOf(p, r.name, year); return eps.length > 1
       ? `<li><span class="d"></span><span>${esc(r.name)}</span><ol class="eps">${eps.map(e => `<li><span class="d">${md(e.date)}</span><span>${esc(e.ep)}</span></li>`).join("")}</ol></li>`
       : `<li><span class="d">${md(r.date)}</span><span>${esc(r.name)}</span></li>`; }).join("")}</ol></div></li>`).join("")}</ol>` : ""}
+    ${once.length ? `${more.length ? `<h3 class="once">この年に1回 <span>${once.length}人</span></h3>` : ""}
+    <ul class="wall">${once.map(([p, [r]]) => `<li>${one(p, r, `${md(r.date)}　`)}</li>`).join("")}</ul>` : ""}` : ""}
     ${keys.length > 1 ? `<h2>ほかの年</h2>` : ""}
   </div></main>
   <ul class="others">${keys.filter(k => k !== year).map(k => `<li><a href="year${k}/" style="--fld:${FLD[fldOf(k)]}"><b>${k}</b><span>${facesOf(years.get(k), k).slice(0, 6).map(p => `<img src="${esc(CLEAR[p.key] || p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`).join("")}</span></a></li>`).join("")}</ul>
@@ -840,6 +852,9 @@ function lineup(alive, lost, tall){
 }
 addEventListener("scroll", () => $("godown")?.classList.toggle("off", scrollY > 40), {passive: true});
 addEventListener("click", e => { if (e.target.closest?.("#godown")) document.querySelector(".lead").scrollIntoView({block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); });
+// On a phone the theme button would cover the headings: away while scrolling down, back when scrolling up.
+let lastY = scrollY;
+addEventListener("scroll", () => { const y = Math.max(0, scrollY); if (Math.abs(y - lastY) < 6 && y > 40) return; document.querySelector(".themesw").classList.toggle("off", y > 40 && y > lastY); lastY = y; }, {passive: true});
 let lastW = innerWidth;
 addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; const l = $("front")?.parentNode.lineup; if (l) lineup(...l); });
 /* Below the photo, things fade in as they are scrolled to, those that arrive together one after another.
