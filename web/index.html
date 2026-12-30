@@ -293,8 +293,8 @@ dialog.gh .note{color:var(--muted);font-size:.84rem}
         <summary><span>絞り込み</span><span class="fsum" id="filterSum"></span></summary>
         <div class="filters-body">
           <p class="search-help">例：<code>目星</code>　<code>目星70</code>（70以上）　<code>図書館&gt;=60 6版</code></p>
-          <div class="seg" id="lostSeg" role="group" aria-label="ロストで絞り込む">
-            <button type="button" data-lost="alive">生存</button><button type="button" data-lost="lost">ロスト</button><button type="button" data-lost="all">すべて</button>
+          <div class="seg" id="lostSeg" role="group" aria-label="LOSTで絞り込む">
+            <button type="button" data-lost="alive">生存</button><button type="button" data-lost="lost">LOST</button><button type="button" data-lost="all">すべて</button>
           </div>
           <label class="grp"><input type="checkbox" id="groupToggle" checked> 同じ名前を1人にまとめる</label>
           <div class="chips" id="chips"></div>
@@ -670,11 +670,11 @@ function matchChar(c, terms){
   return hits;
 }
 const isLost = c => (c.tags||[]).includes("ロスト");
-/* Lost is per system, so the mark names the system: 「ロスト（CoC6）」. */
+/* Lost is per system, so the mark names the system: 「LOST（CoC6）」. */
 const SYS_SHORT = {"クトゥルフ神話TRPG 6版":"CoC6", "クトゥルフ神話TRPG 7版":"CoC7", "エモクロアTRPG":"エモクロア", "ガイアケアTRPG":"ガイアケア",
   "ダブルクロス The 3rd Edition":"DX3rd", "ソード・ワールド2.5":"SW2.5", "ソード・ワールド2.0":"SW2.0"};
 const sysShort = s => SYS_SHORT[s] || s || "";
-const lostMark = c => isLost(c) ? `<span class="lostmark">ロスト${c.system ? `（${esc(sysShort(c.system))}）` : ""}</span>` : "";
+const lostMark = c => isLost(c) ? `<span class="lostmark">LOST${c.system ? `（${esc(sysShort(c.system))}）` : ""}</span>` : "";
 function filtered(){
   const terms = parseTerms(S.q);
   const out = [];
@@ -714,9 +714,9 @@ function renderList(){
   for (const b of $("lostSeg").querySelectorAll("button")){
     const k = b.dataset.lost, n = k==="lost" ? nLost : k==="alive" ? S.chars.length - nLost : S.chars.length;
     b.setAttribute("aria-pressed", String(S.lost===k));
-    b.innerHTML = `${({alive:"生存",lost:"ロスト",all:"すべて"})[k]}${S.ready ? `<small>${n}</small>` : ""}`;
+    b.innerHTML = `${({alive:"生存",lost:"LOST",all:"すべて"})[k]}${S.ready ? `<small>${n}</small>` : ""}`;
   }
-  $("filterSum").textContent = [({alive:"生存",lost:"ロスト",all:"ロストも含む"})[S.lost], S.group ? "" : "シートごと", S.sys].filter(Boolean).join("・");
+  $("filterSum").textContent = [({alive:"生存",lost:"LOST",all:"LOSTも含む"})[S.lost], S.group ? "" : "シートごと", S.sys].filter(Boolean).join("・");
   const systems = [...new Set(S.chars.map(c=>c.system).filter(Boolean))];
   $("chips").innerHTML = systems.length>1 ? [["","すべて"],...systems.map(s=>[s,s])].map(([v,l]) =>
     `<button class="chip" type="button" data-sys="${esc(v)}" aria-pressed="${S.sys===v}">${esc(l)}</button>`).join("") : "";
@@ -761,7 +761,7 @@ function renderMain(){
   m.innerHTML = `<article class="sheet">
     <button class="btn sm back" type="button" data-act="back">← 一覧へ</button>
     ${fam.length > 1 ? `<nav class="sheets" aria-label="同じ人物のシート"><span class="lbl">この人物のシート ${fam.length}枚</span>
-      ${fam.map(x=>`<button type="button" data-goto="${esc(x.id)}" aria-current="${x.id===c.id}">${esc(sheetLabel(x))}${isLost(x) ? `<span class="lostmark">ロスト</span>` : ""}<small>${x.updatedAt ? "更新 "+fmtDate(x.updatedAt) : ""}</small></button>`).join("")}</nav>` : ""}
+      ${fam.map(x=>`<button type="button" data-goto="${esc(x.id)}" aria-current="${x.id===c.id}">${esc(sheetLabel(x))}${isLost(x) ? `<span class="lostmark">LOST</span>` : ""}<small>${x.updatedAt ? "更新 "+fmtDate(x.updatedAt) : ""}</small></button>`).join("")}</nav>` : ""}
     <section class="hero">
       ${avatarHTML(c, isLost(c) ? "portrait is-lost" : "portrait", true)}
       <div style="min-width:0">

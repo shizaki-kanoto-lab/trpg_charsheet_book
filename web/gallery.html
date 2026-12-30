@@ -619,7 +619,7 @@ function renderIndex(){
         <button type="button" data-sys="" aria-pressed="${!S.sys}">すべて<small>${all}</small></button>
         ${[...systems].sort((a,b)=>bySystem(a[0],b[0])).map(([s,n]) => `<button type="button" data-sys="${esc(s)}" aria-pressed="${S.sys===s}">${esc(sysJa(s))}<small>${n}</small></button>`).join("")}
       </nav>
-      <label class="lostsw"><input type="checkbox" id="lostsw" ${S.lost ? "checked" : ""}> ロストした探索者も表示</label>
+      <label class="lostsw"><input type="checkbox" id="lostsw" ${S.lost ? "checked" : ""}> LOSTした探索者も表示</label>
     </div>
     ${list.length ? `<ul class="grid">${list.map(tileHTML).join("")}</ul>` : `<p class="empty">該当するキャラクターはいません。</p>`}
   </main>
@@ -668,11 +668,11 @@ function profileHTML(p){
         ${c.sourceUrl ? `<p class="cap"><a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener noreferrer">キャラクターシート（${esc(c.sourceSite||"")}） ↗</a></p>` : ""}
       </div>
       <article>
-        <span class="pill${lost ? " lost" : ""}">${esc(c.system || "システム未設定")}${lost ? "　ロスト" : ""}</span>
+        <span class="pill${lost ? " lost" : ""}">${esc(c.system || "システム未設定")}${lost ? "　LOST" : ""}</span>
         <h1 class="pname">${esc(p.name)}</h1>
         ${p.ruby ? `<p class="pruby">${esc(p.ruby)}</p>` : ""}
         ${c.summary ? `<p class="prole">${esc(c.summary)}</p>` : ""}
-        ${p.sheets.length > 1 ? `<div class="sheets" role="group" aria-label="シートを切り替える">${p.tabs.map(x => `<button type="button" data-sheet="${esc(x.id)}" aria-current="${x.id===c.id}">${esc(sysJa(x.system))}${isLost(x) ? "（ロスト）" : ""}</button>`).join("")}</div>` : ""}
+        ${p.sheets.length > 1 ? `<div class="sheets" role="group" aria-label="シートを切り替える">${p.tabs.map(x => `<button type="button" data-sheet="${esc(x.id)}" aria-current="${x.id===c.id}">${esc(sysJa(x.system))}${isLost(x) ? "（LOST）" : ""}</button>`).join("")}</div>` : ""}
 
         ${profile.length ? `<section class="sec"><h2><span class="en">Profile</span>プロフィール</h2>
           <dl class="dl">${profile.map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></section>` : ""}
@@ -787,7 +787,7 @@ function renderHo(){
   const isNamed = tabKey === NAMED;
   // A row reads "シナリオ HO名 … ❌ 名前": ❌ for a lost character, and the HO without its number (the bar already
   // says it): "HO1" and "HO1兼HO2" show nothing, "HO1英国テーラー" shows 英国テーラー. The 番号なし list keeps the whole HO.
-  const lostMark = c => isLost(c) ? `<span class="lostx" role="img" aria-label="ロスト${c.system ? `（${esc(sysShort(c.system))}）` : ""}" title="ロスト${c.system ? `（${esc(sysShort(c.system))}）` : ""}">❌</span>` : "";
+  const lostMark = c => isLost(c) ? `<span class="lostx" role="img" aria-label="LOST${c.system ? `（${esc(sysShort(c.system))}）` : ""}" title="LOST${c.system ? `（${esc(sysShort(c.system))}）` : ""}">❌</span>` : "";
   const hoName = role => isNamed ? role : String(role).normalize("NFKC").slice(hoLead(role).len).replace(/^[\s:：・\-－]+/, "");
   const runLi = r => { const h = hoName(r.role); return `<li${isLost(r.c) ? ` class="is-lost"` : ""}><span class="t">${esc(r.name)}${h ? `<span class="role">${esc(h)}</span>` : ""}</span><span class="who">${lostMark(r.c)}<a href="#/${encodeURIComponent(r.p.key)}" title="${esc(r.role)}">${esc(r.p.name)}</a>${isNamed ? `<span class="plk">${esc(plOf(r))}</span>` : ""}</span></li>`; };
   $("root").innerHTML = `
@@ -952,7 +952,7 @@ function renderYear(){
   const md = d => esc(d.slice(5).split("-").map(Number).join("/"));
   // Lost only in the year it happened (that of the last scenario played), not in the years before.
   const lostIn = p => p.lost && (p.sheets.flatMap(scenariosOf).map(x => x.date).filter(Boolean).sort().at(-1) || "").startsWith(year);
-  const lost = p => lostIn(p) ? `<span class="lostx" role="img" aria-label="ロスト" title="ロスト">❌</span>` : "";
+  const lost = p => lostIn(p) ? `<span class="lostx" role="img" aria-label="LOST" title="LOST">❌</span>` : "";
   const link = p => `#/${encodeURIComponent(p.key)}`;
   const isNew = YR_S.tab === "new";
   $("root").innerHTML = `

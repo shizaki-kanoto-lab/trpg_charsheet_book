@@ -415,7 +415,7 @@ const fldOf = y => ((Number(y) - YEAR0) % 5 + 5) % 5;
 const md = d => d.slice(5).split("-").map(Number).join("/");
 const linkOf = p => `gallery.html#/${encodeURIComponent(p.key)}`;
 const kana = (a, b) => (a.ruby || a.name).localeCompare(b.ruby || b.name, "ja");
-const pic = (p, year) => `<span class="pic"><span class="ini" aria-hidden="true">${esc([...p.name][0] || "？")}</span>${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.previousElementSibling?.remove()" onerror="imgRetry(this)">` : ""}${lostIn(p, year) ? `<span class="lostb">ロスト</span>` : ""}</span>`;
+const pic = (p, year) => `<span class="pic"><span class="ini" aria-hidden="true">${esc([...p.name][0] || "？")}</span>${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.previousElementSibling?.remove()" onerror="imgRetry(this)">` : ""}${lostIn(p, year) ? `<span class="lostb">LOST</span>` : ""}</span>`;
 // The year's characters, the most played first; then those made in the year.
 const rankOf = y => [...y.cont].sort((a, b) => b[1].length - a[1].length || kana(a[0], b[0]));
 const facesOf = (y, year) => [...new Set([...rankOf(y).map(r => r[0]), ...y.made.map(r => r.p)])].filter(p => okImg(p.face.image) && !lostIn(p, year));
