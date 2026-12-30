@@ -16,6 +16,7 @@
 `.github/workflows/pages.yml` が3時間ごと（と手動実行・mainへのpush時）にNotionを読み、`tools/build-site.js` で `site/index.html` と `site/data.json` を作ってGitHub Pagesに置きます。ページはURLを知っていれば誰でも見られるので、URLは公開していません（検索エンジンには noindex を指定）。
 
 1. リポジトリの Settings → Secrets and variables → Actions に `NOTION_TOKEN`（拡張機能と同じNotionの連携トークン）を登録する
+   - 年間ページの卓納めと「卓のあった日」に2日目以降も入れるなら、同じ場所に `CALENDAR_ICS_URL`（Google カレンダー「TRPG」の「iCal 形式の非公開 URL」）も登録する。無ければ、終わった卓は卓報告の日付（初日）だけになる。予定は卓報告と同じ名前のものだけを使い、サイトには日付のほかは出さない
 2. Settings → Pages の Source を「GitHub Actions」にする
 3. Actions タブの「シート帳をGitHub Pagesに公開」を Run workflow で実行する
 

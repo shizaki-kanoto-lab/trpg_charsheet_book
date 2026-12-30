@@ -394,8 +394,11 @@ async function runDates(token) {
   try {
     const sessions = await allPages(token, TAKU_DB);
     const planned = await plannedSessions(token), passed = [];
-    out.years = takuYears(sessions.map(pg => ({ date: prop(pg.properties["日付"]), system: prop(pg.properties["システム"]), role: prop(pg.properties["PL/GM"]), title: prop(pg.properties["シナリオ"]), created: pg.created_time, id: pg.id, end: planned.ends?.get(pg.id.replace(/-/g, "")) })), planned);
+    const reported = calendarDays(sessions.map(pg => ({ id: pg.id.replace(/-/g, ""), title: prop(pg.properties["シナリオ"]) || "", date: dayInJapan(prop(pg.properties["日付"])), role: prop(pg.properties["PL/GM"]) || "", names: namesIn(`${prop(pg.properties["GM"]) || ""}、${prop(pg.properties["PL"]) || ""}`) })), await calendarEvents());
+    const endsOf = id => [...(planned.ends?.get(id) || []), ...(reported.get(id) || [])];
+    out.years = takuYears(sessions.map(pg => ({ date: prop(pg.properties["日付"]), system: prop(pg.properties["システム"]), role: prop(pg.properties["PL/GM"]), title: prop(pg.properties["シナリオ"]), created: pg.created_time, id: pg.id, end: endsOf(pg.id.replace(/-/g, "")) })), planned);
     addDays(out.years, planned.played || []);
+    addDays(out.years, sessions.flatMap(pg => (reported.get(pg.id.replace(/-/g, "")) || []).map(date => ({ date, roles: [prop(pg.properties["PL/GM"]) || ""] }))));
     // The picture of each last session: its 卓報告's カバー画像 (else the page cover), copied because its URL expires.
     const fileUrl = f => f?.type === "external" ? f.external.url : f?.file?.url;
     for (const { last } of Object.values(out.years)) for (const l of Object.values(last)) {
@@ -459,7 +462,7 @@ function takuYears(sessions, plans = [], today = new Date(Date.now() + 9 * 3600e
   return years;
 }
 // Days with a session, added to years[…].days: a 卓報告 has only one date however many days it took, so the days of
-// セッション日程 (kept since 2026-08; in the trash once finished) and 通過日 of 通過記録 come on top. A year without any 卓報告 is left alone.
+// セッション日程 (until the plan is finished), those of the calendar and 通過日 of 通過記録 come on top. A year without any 卓報告 is left alone.
 function addDays(years, list, today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) {
   for (const { date, roles } of list) {
     const days = date && date.slice(0, 10) <= today && years[date.slice(0, 4)]?.days;
@@ -489,43 +492,50 @@ function planDays(plans, days, open = p => !p.reports.length && !["流卓", "完
 function lastDays(plans, days) {
   return new Map(plans.filter(p => p.reports.length === 1 && p.status !== "流卓").map(p => [p.reports[0], days.filter(d => !d.off && d.plans.includes(p.id)).map(d => dayInJapan(d.date)).filter(Boolean)]));
 }
-// The bot's `/卓 終了` moves all rows of the plan in セッション日程 to Notion's trash, the played ones too. Of the rows in
-// the trash, those of a finished plan that went there last, all at once, are its days; one trashed alone before that
-// was a day called off (日程未定). rows: [{id, plans, date, off, at: when it was last edited, i.e. trashed}].
-function finishedDays(plans, rows) {
-  return plans.filter(p => p.status === "完了").flatMap(p => {
-    const own = rows.filter(r => r.plans.includes(p.id)), end = Math.max(...own.map(r => Date.parse(r.at)));
-    return own.filter(r => end - Date.parse(r.at) <= 5 * 60e3).map(r => ({ ...r, plans: [p.id] }));
-  });
+// The days of the sessions from the owner's Google calendar "TRPG" (its secret iCal address, in the secret
+// CALENDAR_ICS_URL), where they stay after a session is over (the bot's `/卓 終了` moves the plan's rows in セッション日程 to the trash,
+// which Notion's API does not show): [{date, title, names}]. The names, from the lines
+// 「GM：」「PL：」 of the description, only tell sessions apart and go nowhere else; neither does the address.
+const namesIn = s => String(s || "").normalize("NFKC").toLowerCase().split(/[、,\/\s]+/).filter(n => n && n !== "しざき");
+const plainTitle = s => String(s || "").normalize("NFKC").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+function icsEvents(ics) {
+  const text = v => v.replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1");
+  return ics.replace(/\r?\n[ \t]/g, "").split(/^BEGIN:VEVENT\r?$/m).slice(1).map(e => {
+    const get = k => (e.split(/^BEGIN:VALARM/m)[0].match(new RegExp(`^${k}(?:;[^:\\r\\n]*)?:(.*?)\\r?$`, "m")) || [])[1] || "";
+    const d = get("DTSTART").match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z?))?/), about = text(get("DESCRIPTION"));
+    if (!d || get("STATUS") === "CANCELLED") return null;
+    const day = `${d[1]}-${d[2]}-${d[3]}`, who = k => (about.match(new RegExp(`^\\s*${k}\\s*[：:；;](.*)$`, "m")) || [])[1] || "";
+    return { date: d[7] ? dayInJapan(`${day}T${d[4]}:${d[5]}:${d[6]}Z`) : day, title: text(get("SUMMARY")), names: namesIn(`${who("GM")}、${who("PL")}`) };
+  }).filter(Boolean);
 }
-// The rows of セッション日程 in the trash: asked for all together, or, should Notion not give them so, one by one from
-// the plans, which still point to them.
-async function trashedRows(token, plans, known) {
-  const found = new Map(), gone = pg => pg.in_trash || pg.archived;
+async function calendarEvents() {
+  if (!process.env.CALENDAR_ICS_URL) { console.log("CALENDAR_ICS_URLがないので、カレンダーは読みません"); return []; }
   try {
-    let cursor;
-    do {
-      const r = await notionRequest(token, `/databases/${PLAN_DAYS_DB}/query`, { page_size: 100, in_trash: true, ...(cursor ? { start_cursor: cursor } : {}) });
-      for (const pg of r.results) if (gone(pg)) found.set(pg.id.replace(/-/g, ""), pg);
-      cursor = r.has_more ? r.next_cursor : null;
-      await notionSleep(NOTION_GAP_MS);
-    } while (cursor);
-  } catch (e) { console.log(`ゴミ箱の日程をまとめて読めませんでした (${e.message})`); }
-  const all = found.size, ids = [...new Set(plans.filter(p => p.status === "完了").flatMap(p => p.rows))].filter(id => !known.has(id) && !found.has(id));
-  for (const id of ids) {
-    try { const pg = await notionRequest(token, `/pages/${id}`); if (gone(pg)) found.set(id, pg); } catch { /* deleted for good */ }
-    await notionSleep(NOTION_GAP_MS);
+    const r = await fetch(process.env.CALENDAR_ICS_URL.trim()), body = r.ok ? await r.text() : "";
+    const events = icsEvents(body);
+    console.log(body.includes("BEGIN:VCALENDAR") ? `カレンダーの予定 ${events.length}件を読みました` : `カレンダーを読めませんでした（${r.status}）`);
+    return events;
+  } catch { console.log("カレンダーを読めませんでした"); return []; }   // the error may have the address in it
+}
+// The days after the first of each 卓報告: Map of its id -> [day]. An event belongs to the latest 卓報告 of its name up to
+// that day; of several, to the one with the same people. reports: [{id, title, date, names}].
+function calendarDays(reports, events, today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) {
+  const by = new Map(), out = new Map();
+  for (const r of reports) if (r.date && plainTitle(r.title)) by.set(plainTitle(r.title), [...(by.get(plainTitle(r.title)) || []), r]);
+  for (const e of events) {
+    if (e.date > today) continue;
+    const all = by.get(plainTitle(e.title)) || [], near = r => { const both = r.names.filter(n => e.names.includes(n)).length; return both / (new Set([...r.names, ...e.names]).size || 1); };
+    const known = r => r.names.length && e.names.length, fit = all.filter(r => r.date <= e.date && (all.length === 1 || !known(r) || near(r) > 0));
+    const best = fit.sort((a, b) => near(b) - near(a) || b.date.localeCompare(a.date))[0];
+    if (best && e.date > best.date) out.set(best.id, [...new Set([...(out.get(best.id) || []), e.date])]);
   }
-  console.log(`ゴミ箱の日程 ${found.size}行を読みました（まとめて ${all}行、1行ずつ ${found.size - all}/${ids.length}行）`);
-  return [...found.values()];
+  return out;
 }
 async function plannedSessions(token) {
   try {
     const plans = (await allPages(token, PLAN_DB)).map(pg => ({ id: pg.id.replace(/-/g, ""), title: prop(pg.properties["シナリオ名"]) || "", date: prop(pg.properties["セッション日時"]),
-      roles: prop(pg.properties["PL/GM"]) || [], status: pg.properties["状況"]?.status?.name || "", reports: prop(pg.properties["卓報告"]) || [], rows: prop(pg.properties["セッション日程"]) || [] }));
-    const row = pg => ({ id: pg.id.replace(/-/g, ""), date: prop(pg.properties["日時"]), off: !!pg.properties["中止"]?.checkbox, plans: prop(pg.properties["卓"]) || [], at: pg.last_edited_time });
-    const days = (await allPages(token, PLAN_DAYS_DB)).map(row);
-    days.push(...finishedDays(plans, (await trashedRows(token, plans, new Set(days.map(d => d.id)))).map(row)));
+      roles: prop(pg.properties["PL/GM"]) || [], status: pg.properties["状況"]?.status?.name || "", reports: prop(pg.properties["卓報告"]) || [] }));
+    const days = (await allPages(token, PLAN_DAYS_DB)).map(pg => ({ date: prop(pg.properties["日時"]), off: !!pg.properties["中止"]?.checkbox, plans: prop(pg.properties["卓"]) || [] }));
     const out = planDays(plans, days);
     console.log(`卓報告のない予定 ${out.length}日分を読みました`);
     // Days already played (before today): of every plan that has rows, and of those still without a 卓報告.
@@ -631,4 +641,4 @@ const yearPageFor = (html, y) => html.replaceAll("シザキカノトの一年", 
 
 const sharedPicture = (html, y) => html.replace("trpg_charsheet_book/og.jpg\"", `trpg_charsheet_book/og/year${y}.jpg"`);
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-else module.exports = { usePictureOf, copyLostImages, linesDated, sharedPicture, addDays, takuYears, planDays, lastDays, finishedDays, trashedRows, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
+else module.exports = { usePictureOf, copyLostImages, linesDated, sharedPicture, addDays, takuYears, planDays, lastDays, icsEvents, calendarDays, namesIn, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };

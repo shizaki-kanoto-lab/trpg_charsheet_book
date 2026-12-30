@@ -42,6 +42,7 @@ jobs:
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_DATABASE_ID: ${{ vars.NOTION_DATABASE_ID }}
+          CALENDAR_ICS_URL: ${{ secrets.CALENDAR_ICS_URL }}
         run: node tools/build-site.js ${{ inputs.fresh != true && format('--previous "{0}/data.json"', steps.pages.outputs.base_url) || '' }}
       # The copied pictures (ケダモノオペラ, ほうかご探報, Google Sheets) can be several MB; the gallery shows
       # them at most ~600px wide, so they are cut down to 1200px on the long side.
