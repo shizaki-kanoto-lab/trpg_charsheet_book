@@ -393,8 +393,9 @@ async function runDates(token) {
   const out = new Map();
   try {
     const sessions = await allPages(token, TAKU_DB);
-    const planned = await plannedSessions(token), passed = [];
-    const reported = calendarDays(sessions.map(pg => ({ id: pg.id.replace(/-/g, ""), title: prop(pg.properties["シナリオ"]) || "", date: dayInJapan(prop(pg.properties["日付"])), role: prop(pg.properties["PL/GM"]) || "", names: namesIn(`${prop(pg.properties["GM"]) || ""}、${prop(pg.properties["PL"]) || ""}`) })), await calendarEvents());
+    const planned = await plannedSessions(token), passed = [], events = await calendarEvents();
+    markPlayed(planned, events);
+    const reported = calendarDays(sessions.map(pg => ({ id: pg.id.replace(/-/g, ""), title: prop(pg.properties["シナリオ"]) || "", date: dayInJapan(prop(pg.properties["日付"])), role: prop(pg.properties["PL/GM"]) || "", names: namesIn(`${prop(pg.properties["GM"]) || ""}、${prop(pg.properties["PL"]) || ""}`) })), events);
     const endsOf = id => [...(planned.ends?.get(id) || []), ...(reported.get(id) || [])];
     out.years = takuYears(sessions.map(pg => ({ date: prop(pg.properties["日付"]), system: prop(pg.properties["システム"]), role: prop(pg.properties["PL/GM"]), title: prop(pg.properties["シナリオ"]), created: pg.created_time, id: pg.id, end: endsOf(pg.id.replace(/-/g, "")) })), planned);
     addDays(out.years, planned.played || []);
@@ -433,7 +434,7 @@ async function runDates(token) {
 //   order    each system's sessions by date, one letter each: {"CoC": "PGGP見"} (P: PL, G: GM and SGM, 見: 見学)
 //   last     the last session of the year as PL and as GM: {PL: {date, title}, GM: {date, title}}; one of several days
 //            counts by the last of them in that year (`end`, see lastDays), with its 卓報告's own date in `from`; the days of
-//            plans (卓予定) that have no 卓報告 yet count here too (plan: true), but not in the numbers. image: the 卓報告's カバー画像
+//            plans (卓予定) that have no 卓報告 yet count here too (plan: true; played: true when its day is over and in the calendar, so it is no longer 「予定」), but not in the numbers. image: the 卓報告's カバー画像
 //   unset    titles of the sessions whose PL/GM is empty, which are counted nowhere
 //   days     the days with a session: {"0412": "P"} (P: PL, G: GM, B: both, 見: 見学 or not known); see addDays
 const TAKU_SIDE = { PL: "PL", GM: "GM", KP: "GM", DL: "GM", SKP: "SGM", "見学": "見学" };
@@ -453,10 +454,10 @@ function takuYears(sessions, plans = [], today = new Date(Date.now() + 9 * 3600e
     const at = day + (created || ""), was = y.last[side];
     if ((side === "PL" || side === "GM") && (!was || at > was.at)) y.last[side] = { date: day, title: title || "", at, ...(day !== from ? { from } : {}), ...(id ? { id } : {}) };
   }
-  for (const { date, roles, title } of plans) {
+  for (const { date, roles, title, played } of plans) {
     const y = years[date.slice(0, 4)], at = date + "~"; // on the same day, after a 卓報告
     for (const side of y ? roles.map(r => TAKU_SIDE[r]) : [])
-      if ((side === "PL" || side === "GM") && !(y.last[side]?.at >= at)) y.last[side] = { date, title, plan: true, at };
+      if ((side === "PL" || side === "GM") && !(y.last[side]?.at >= at)) y.last[side] = { date, title, plan: true, ...(played ? { played } : {}), at };
   }
   for (const y of Object.values(years)) for (const l of Object.values(y.last)) delete l.at;
   return years;
@@ -528,6 +529,11 @@ function repeats(first, rule, dayOf, today) {
     if ((r.FREQ === "DAILY" ? (t - t0) / DAY : week(t) - week(t0)) % n === 0 && (!on || on.includes(new Date(t).getUTCDay()))) days.push(day);
   }
   return days;
+}
+// Marks the plans' days that are over and have an event of the same name in the calendar as played.
+function markPlayed(plans, events, today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) {
+  const held = new Set(events.map(e => e.date + plainTitle(e.title)));
+  for (const p of plans) if (p.date.slice(0, 10) < today && held.has(p.date.slice(0, 10) + plainTitle(p.title))) p.played = true;
 }
 async function calendarEvents() {
   if (!process.env.CALENDAR_ICS_URL) { console.log("CALENDAR_ICS_URLがないので、カレンダーは読みません"); return []; }
@@ -662,4 +668,4 @@ const yearPageFor = (html, y) => html.replaceAll("シザキカノトの一年", 
 
 const sharedPicture = (html, y) => html.replace("trpg_charsheet_book/og.jpg\"", `trpg_charsheet_book/og/year${y}.jpg"`);
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-else module.exports = { usePictureOf, copyLostImages, linesDated, sharedPicture, addDays, takuYears, planDays, lastDays, icsEvents, calendarDays, namesIn, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
+else module.exports = { usePictureOf, copyLostImages, linesDated, sharedPicture, addDays, takuYears, planDays, lastDays, icsEvents, markPlayed, calendarDays, namesIn, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
