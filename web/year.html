@@ -140,7 +140,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .key span{display:inline-flex;align-items:center;gap:8px;font-size:.92rem}.key i{--b:14px}
 .key b{font-size:clamp(2.5rem,4.4vw,3.6rem);line-height:1.2;letter-spacing:-.02em}.key b small{font-size:.5em;letter-spacing:0;margin-left:.08em}
 .key em{font-style:normal;font-size:.85rem;line-height:1.5}
-.key .all{margin-left:auto}
+.key .all{margin-left:auto}.key .all~.all{margin-left:clamp(12px,2vw,32px)}
 .sys{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:34px 34px}
 .sys .big{grid-column:1/-1}
 .sys h3{margin:0;font-size:1.05rem;line-height:1.4}.sys .big h3{font-size:1.6rem}
@@ -262,7 +262,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
   .wall{grid-template-columns:repeat(3,1fr);gap:16px 8px}
   .month{padding:8px 9px}.month b,.month b.two{font-size:2.9rem}.month span{font-size:.82rem}
   .one .nm{font-size:.88rem;margin-top:5px}.one .t{font-size:.7rem}
-  .plays i{--b:14px}.boxes{gap:3px}.cal,.cal li{gap:2px}.plays h2 span{margin-top:.45em}.deal{--s:9%}.hand>*{width:70cqi}.ends .face b{font-size:clamp(1.1rem,5.6cqi,1.7rem);word-break:auto-phrase}.key{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:16px 14px}.key .all{margin-left:0}.cal li{grid-template-columns:2.2em repeat(31,1fr)}.cal li b{font-size:.8rem}.plays .cal i{width:100%;height:auto}.plays .cal i.see{border-width:1px}.sys{grid-template-columns:1fr 1fr;gap:26px 18px}.sys .big h3{font-size:1.25rem}
+  .plays i{--b:14px}.boxes{gap:3px}.cal,.cal li{gap:2px}.plays h2 span{margin-top:.45em}.deal{--s:9%}.hand>*{width:70cqi}.ends .face b{font-size:clamp(1.1rem,5.6cqi,1.7rem);word-break:auto-phrase}.key{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:16px 14px}.key .all.all.all{margin-left:0}.cal li{grid-template-columns:2.2em repeat(31,1fr)}.cal li b{font-size:.8rem}.plays .cal i{width:100%;height:auto}.plays .cal i.see{border-width:1px}.sys{grid-template-columns:1fr 1fr;gap:26px 18px}.sys .big h3{font-size:1.25rem}
   .ends{grid-template-columns:1fr}
   .cast>li,.cast>li.b,.cast>li.a{grid-column:1/-1;grid-template-columns:40% 1fr;gap:16px;align-items:start}
   .cast>li.a{grid-template-columns:1fr}.a .log.long{columns:1}
@@ -440,6 +440,12 @@ const SIDES = [["PL", "pl", "PL"], ["GM", "gm", "GM"], ["見学", "see", "見学
 // The bar and the figures under it: `parts` [[number, class, label, note]], and `more`, a figure of its own at the end.
 const figures = (parts, more) => `<div class="split" aria-hidden="true">${parts.filter(x => x[0]).map(([x, c]) => `<i class="${c}" style="--n:${x}"></i>`).join("")}</div>
     <ul class="key">${parts.filter(x => x[0]).map(([x, c, l, note]) => `<li><span><i class="${c}"></i>${l}</span><b class="num">${x}</b>${note ? `<em>${note}</em>` : ""}</li>`).join("")}${more}</ul>`;
+// Against the whole of the year before; a year still going on says up to when it counts.
+function yoyHTML(year, n, before, unit){
+  if (!before) return "";
+  const [ty, tm, td] = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).split("-").map(Number);
+  return `<li class="all"><span>前年比</span><b class="num">${Math.round(n / before * 100)}<small>%</small></b><em>${Number(year) === ty ? `${tm}/${td}時点、` : ""}${year - 1}年は${before}${unit}</em></li>`;
+}
 /* The year as a calendar, one row per month: the days with a session, as PL, as GM or both. */
 function daysHTML(year, days){
   const n = Object.keys(days || {}).length;
@@ -449,7 +455,7 @@ function daysHTML(year, days){
   let k = 0;
   const rows = Array.from({length: 12}, (_, m) => `<li><b><span class="num">${m + 1}</span><small>月</small></b>${Array.from({length: new Date(year, m + 1, 0).getDate()}, (_, d) => { const v = days[two(m + 1) + two(d + 1)]; return `<i class="${cls[v] || "no"}"${v ? ` style="--k:${k++}" title="${m + 1}/${d + 1}"` : ""}></i>`; }).join("")}</li>`).join("");
   return `<div class="days"><h2 id="daysh"><b class="num">${n}</b><span>日、卓がありました</span></h2>
-    ${figures([["P", "PLの日"], ["G", "GMの日"], ["B", "両方の日"], ["見", "見学の日"]].map(([v, l]) => [has(v), cls[v], l]), `<li class="all"><span>${whole}日のうち</span><b class="num">${Math.round(n / whole * 100)}<small>%</small></b></li>`)}
+    ${figures([["P", "PLの日"], ["G", "GMの日"], ["B", "両方の日"], ["見", "見学の日"]].map(([v, l]) => [has(v), cls[v], l]), `<li class="all"><span>${whole}日のうち</span><b class="num">${Math.round(n / whole * 100)}<small>%</small></b></li>` + yoyHTML(year, n, Object.keys(S.years[year - 1]?.days || {}).length, "日"))}
     <ol class="cal" aria-hidden="true">${rows}</ol>
     <p class="how">1マスが1日です。同じ日に何卓あっても1日と数えています。</p></div>`;
 }
@@ -486,10 +492,7 @@ function playsHTML(year){
   rows.sort((a, b) => a.other - b.other || b.n - a.n || a.name.localeCompare(b.name, "ja"));
   const n = rows.reduce((s, r) => s + r.n, 0);
   if (!n) return "";
-  // Against the whole of the year before; a year still going on says up to when it counts.
   const before = Object.values(S.years[year - 1]?.systems || {}).reduce((s, v) => s + Object.values(v).reduce((a, b) => a + b, 0), 0);
-  const [ty, tm, td] = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).split("-").map(Number);
-  const yoy = before ? `<li class="all"><span>前年比</span><b class="num">${Math.round(n / before * 100)}<small>%</small></b><em>${Number(year) === ty ? `${tm}/${td}時点、` : ""}${year - 1}年は${before}卓</em></li>` : "";
   const pct = x => x / n < .01 ? "1%未満" : `${Math.round(x / n * 100)}%`;
   const total = SIDES.map(([k, c, l]) => [rows.reduce((s, r) => s + r.v[k], 0), c, l]).filter(x => x[0]);
   const boxes = r => [...r.order].map((x, i) => `<i class="${{P: "pl", G: "gm"}[x] || "see"}" style="--k:${i}"></i>`).join("");
@@ -510,7 +513,7 @@ function playsHTML(year){
   return `</div>
   <section class="plays" aria-labelledby="playsh"><div class="wrap">
     <h2 id="playsh"><b class="num">${n}</b><span>卓、遊びました</span></h2>
-    ${figures(total.map(([x, c, l]) => [x, c, l, pct(x)]), yoy)}
+    ${figures(total.map(([x, c, l]) => [x, c, l, pct(x)]), yoyHTML(year, n, before, "卓"))}
     <ul class="sys">${rows.map((r, i) => `<li${r.n > 40 ? ` class="big"` : ""}><h3>${esc(r.name)}</h3><p><b class="num">${r.n}</b>卓 ${pct(r.n)}</p><div class="boxes" aria-hidden="true">${boxes(r)}</div><p class="pg">${say(r)}</p></li>`).join("")}</ul>
     <p class="how">1マスが1卓で、左上から遊んだ順に並んでいます。GMにはKP・DL・SKPも入ります。</p>
     ${daysHTML(year, y.days)}
