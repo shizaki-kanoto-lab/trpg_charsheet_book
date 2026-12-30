@@ -394,7 +394,7 @@ async function runDates(token) {
   try {
     const sessions = await allPages(token, TAKU_DB);
     const planned = await plannedSessions(token), passed = [];
-    out.years = takuYears(sessions.map(pg => ({ date: prop(pg.properties["日付"]), system: prop(pg.properties["システム"]), role: prop(pg.properties["PL/GM"]), title: prop(pg.properties["シナリオ"]), created: pg.created_time, id: pg.id })), planned);
+    out.years = takuYears(sessions.map(pg => ({ date: prop(pg.properties["日付"]), system: prop(pg.properties["システム"]), role: prop(pg.properties["PL/GM"]), title: prop(pg.properties["シナリオ"]), created: pg.created_time, id: pg.id, end: planned.ends?.get(pg.id.replace(/-/g, "")) })), planned);
     addDays(out.years, planned.played || []);
     // The picture of each last session: its 卓報告's カバー画像 (else the page cover), copied because its URL expires.
     const fileUrl = f => f?.type === "external" ? f.external.url : f?.file?.url;
@@ -428,7 +428,8 @@ async function runDates(token) {
 // The 卓報告 of each year, up to today in Japan, for the yearly pages:
 //   systems  {"CoC": {PL: 87, GM: 84, SGM: 1, 見学: 1}}; KP and DL are GM, SKP is SGM
 //   order    each system's sessions by date, one letter each: {"CoC": "PGGP見"} (P: PL, G: GM and SGM, 見: 見学)
-//   last     the last session of the year as PL and as GM: {PL: {date, title}, GM: {date, title}}; the days of
+//   last     the last session of the year as PL and as GM: {PL: {date, title}, GM: {date, title}}; one of several days
+//            counts by the last of them in that year (`end`, see lastDays), with its 卓報告's own date in `from`; the days of
 //            plans (卓予定) that have no 卓報告 yet count here too (plan: true), but not in the numbers. image: the 卓報告's カバー画像
 //   unset    titles of the sessions whose PL/GM is empty, which are counted nowhere
 //   days     the days with a session: {"0412": "P"} (P: PL, G: GM, B: both, 見: 見学 or not known); see addDays
@@ -436,7 +437,7 @@ const TAKU_SIDE = { PL: "PL", GM: "GM", KP: "GM", DL: "GM", SKP: "SGM", "見学"
 function takuYears(sessions, plans = [], today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) {
   const years = {};
   const when = s => (s.date || "").slice(0, 10) + (s.created || "");
-  for (const { date, system, role, title, created, id } of [...sessions].sort((a, b) => when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0)) {
+  for (const { date, system, role, title, created, id, end } of [...sessions].sort((a, b) => when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0)) {
     if (!date || date.slice(0, 10) > today) continue;
     const y = years[date.slice(0, 4)] ||= { systems: {}, order: {}, days: {}, last: {}, unset: [] };
     const side = TAKU_SIDE[role];
@@ -445,8 +446,9 @@ function takuYears(sessions, plans = [], today = new Date(Date.now() + 9 * 3600e
     const of = y.systems[system || "他システム"] ||= {};
     of[side] = (of[side] || 0) + 1;
     y.order[system || "他システム"] = (y.order[system || "他システム"] || "") + (side === "SGM" ? "G" : side[0]);
-    const at = date.slice(0, 10) + (created || ""), was = y.last[side];
-    if ((side === "PL" || side === "GM") && (!was || at > was.at)) y.last[side] = { date: date.slice(0, 10), title: title || "", at, ...(id ? { id } : {}) };
+    const from = date.slice(0, 10), day = (end || []).filter(d => d > from && d <= today && d.slice(0, 4) === from.slice(0, 4)).sort().pop() || from;
+    const at = day + (created || ""), was = y.last[side];
+    if ((side === "PL" || side === "GM") && (!was || at > was.at)) y.last[side] = { date: day, title: title || "", at, ...(day !== from ? { from } : {}), ...(id ? { id } : {}) };
   }
   for (const { date, roles, title } of plans) {
     const y = years[date.slice(0, 4)], at = date + "~"; // on the same day, after a 卓報告
@@ -482,6 +484,11 @@ function planDays(plans, days, open = p => !p.reports.length && !["流卓", "完
   }
   return out;
 }
+// The days of each 卓報告 that is the only one of its plan: Map of 卓報告 id -> [day]. Where a plan has several, each
+// is an episode with a date of its own.
+function lastDays(plans, days) {
+  return new Map(plans.filter(p => p.reports.length === 1 && p.status !== "流卓").map(p => [p.reports[0], days.filter(d => !d.off && d.plans.includes(p.id)).map(d => dayInJapan(d.date)).filter(Boolean)]));
+}
 async function plannedSessions(token) {
   try {
     const plans = (await allPages(token, PLAN_DB)).map(pg => ({ id: pg.id.replace(/-/g, ""), title: prop(pg.properties["シナリオ名"]) || "", date: prop(pg.properties["セッション日時"]),
@@ -492,6 +499,7 @@ async function plannedSessions(token) {
     // Days already played (before today): of every plan that has rows, and of those still without a 卓報告.
     const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
     out.played = planDays(plans, days, p => p.status !== "流卓" && (days.some(d => d.plans.includes(p.id)) || !p.reports.length && p.status !== "完了")).filter(d => d.date < today);
+    out.ends = lastDays(plans, days);
     return out;
   } catch (e) { console.log(`卓予定を読めませんでした (${e.message})。卓納めは卓報告だけから出します。`); return []; }
 }
@@ -591,4 +599,4 @@ const yearPageFor = (html, y) => html.replaceAll("シザキカノトの一年", 
 
 const sharedPicture = (html, y) => html.replace("trpg_charsheet_book/og.jpg\"", `trpg_charsheet_book/og/year${y}.jpg"`);
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-else module.exports = { usePictureOf, copyLostImages, linesDated, sharedPicture, addDays, takuYears, planDays, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
+else module.exports = { usePictureOf, copyLostImages, linesDated, sharedPicture, addDays, takuYears, planDays, lastDays, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
