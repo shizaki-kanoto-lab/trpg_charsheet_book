@@ -156,45 +156,36 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .how{margin:34px 0 0;font-size:.88rem;font-weight:700}
 .rv .boxes i{transform:scale(0);transition:transform .5s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--k)*9ms + .15s)}.rv.in .boxes i{transform:none}
 .ends{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr}
-.ends li{position:relative;display:flex;align-items:flex-end;min-height:clamp(230px,30vw,380px);overflow:hidden;padding:26px max(20px,3vw)}
-/* Without a picture it is only as tall as its words, and the narrower one beside one with a picture. */
-.ends .plain{min-height:0;padding-block:clamp(34px,4vw,52px)}
-@media (min-width:641px){.ends:has(.epl:not(.plain)):has(.egm.plain){grid-template-columns:3fr 2fr}.ends:has(.epl.plain):has(.egm:not(.plain)){grid-template-columns:2fr 3fr}}
-/* The PL side is the same studio as the group photo, in a paler paper: the day stands on the wall as the year does, the character in front. */
-.ends .epl{container-type:inline-size;color:var(--fink);background:linear-gradient(to bottom,transparent 72%,rgb(0 0 0 / .1) 82%,rgb(255 255 255 / .16) 100%),radial-gradient(80% 80% at 62% 34%,rgb(255 255 255 / .5),transparent),color-mix(in oklab,var(--fld) 62%,#FFFCF5)}
-/* With a character it is a card dealt on a harlequin cloth, two more behind it showing their backs; the character steps out of the frame. */
-.ends .deal{--lo:color-mix(in oklab,var(--fld) 76%,#FFFCF5);--hi:color-mix(in oklab,var(--fld) 58%,#FFFCF5);display:grid;place-items:center;padding:clamp(28px,2.6vw,36px) 20px clamp(48px,4.4vw,56px);
+.ends li{container-type:inline-size;display:flex;flex-direction:column;overflow:hidden}
+.ends .epl{color:var(--fink);--lo:color-mix(in oklab,var(--fld) 76%,#FFFCF5);--hi:color-mix(in oklab,var(--fld) 58%,#FFFCF5);
   background:linear-gradient(to bottom right,var(--lo) 25%,transparent 0),linear-gradient(to bottom left,var(--lo) 25%,transparent 0),linear-gradient(to top right,var(--lo) 25%,transparent 0),linear-gradient(to top left,var(--lo) 25%,transparent 0),var(--hi);background-size:72px 116px;background-position:50% 50%}
-.deal>h3{position:absolute;left:max(20px,3vw);top:22px;margin:0;font-family:var(--f-mincho);font-weight:800;font-size:1.15rem;line-height:1.3}
-.deal>:not(h3){grid-area:1/1;width:min(376px,76cqi);aspect-ratio:5/7.1;border-radius:14px;box-shadow:0 14px 30px rgb(0 0 0 / .26)}
+.ends .egm{background:var(--fink);color:#FFFCF5}
+@media (min-width:641px){.ends:has(.deal):has(.egm.plain){grid-template-columns:3fr 2fr}}
+/* 「PL」 and 「GM」 as large as the numbers of the year, on one line across the two. */
+.side{margin:0;padding:clamp(18px,2.4vw,30px) max(20px,3vw) clamp(14px,1.6vw,20px);font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,3.1vw,2.6rem);line-height:1;white-space:nowrap}
+.side em{font-style:normal;font-size:2.35em;line-height:.8;letter-spacing:-.04em;margin-right:.07em}.side small{font-size:.5em}
+.ends .cover{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.told{padding:clamp(16px,1.8vw,24px) max(20px,3vw) clamp(26px,3vw,38px);margin-top:auto;font-weight:700}.cover+.told{margin:0}
+.told time{display:block;font-size:clamp(2.2rem,4vw,3.4rem);line-height:1.1}
+.ends b{display:block;font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.4rem,3.3vw,2.7rem);line-height:1.35;margin:4px 0 6px;overflow-wrap:anywhere;text-wrap:balance}
+.ends small{font-size:.9rem}.ends .side small{font-size:.5em}
+/* With a character it is a card dealt on a harlequin cloth, two more behind it showing their backs; the character steps out of the frame. */
+.hand{flex:1;display:grid;place-items:center;padding:8px 20px clamp(48px,4.4vw,56px)}
+.hand>*{grid-area:1/1;width:min(376px,76cqi);aspect-ratio:5/7.1;border-radius:14px;box-shadow:0 14px 30px rgb(0 0 0 / .26)}
 /* The backs: dice of six kinds strewn over the color, inside a double frame. */
 .deal .back{display:block;overflow:hidden;background:var(--c);color:var(--l);transition:transform 1s cubic-bezier(.16,1,.3,1) .25s}
 .deal .back svg{display:block;width:100%;height:100%}
 .deal .b1{--c:var(--fink);--l:color-mix(in oklab,var(--fld) 80%,#FFFCF5);transform:translate(calc(var(--s,17%)*-1),6%) rotate(-10deg)}
 .deal .b2{--c:color-mix(in oklab,var(--fld) 72%,var(--fink));--l:#FFFCF5;transform:translate(var(--s,17%),6%) rotate(9deg)}
 .rv.deal:not(.in) .back{transform:none}
-.ends .face{position:relative;max-width:none;display:flex;flex-direction:column;padding:12px 14px 16px;background:#FFFCF5;text-align:center}
+.face{position:relative;display:flex;flex-direction:column;padding:12px 14px 16px;background:#FFFCF5;text-align:center;font-weight:700}
 .face::after{content:"";position:absolute;inset:6px;border:1px solid color-mix(in oklab,var(--fld) 70%,var(--fink));border-radius:9px;pointer-events:none}
-.ends .face p{text-align:left;margin:0 4px 6px;line-height:1.2;font-size:.82rem}
+.face p{text-align:left;margin:0 4px 6px;line-height:1.2}
 .face time{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.35rem,5.4cqi,1.75rem)}
-.ends .art{flex:1;min-height:0;max-width:none;clip-path:inset(-60px 0 0 0);background:radial-gradient(75% 60% at 50% 38%,rgb(255 255 255 / .55),transparent),repeating-linear-gradient(45deg,rgb(255 252 245 / .5) 0 1.5px,transparent 1.5px 22px),repeating-linear-gradient(-45deg,rgb(255 252 245 / .5) 0 1.5px,transparent 1.5px 22px),var(--fld)}
-.ends .art a{left:0;right:0;width:auto;top:clamp(-30px,-5cqi,-14px);bottom:0}.ends .art a:not(:only-child){width:64%;right:auto}.ends .art a+a{left:auto;right:0}
+.ends .art{flex:1;min-height:0;position:relative;clip-path:inset(-60px 0 0 0);background:radial-gradient(75% 60% at 50% 38%,rgb(255 255 255 / .55),transparent),repeating-linear-gradient(45deg,rgb(255 252 245 / .5) 0 1.5px,transparent 1.5px 22px),repeating-linear-gradient(-45deg,rgb(255 252 245 / .5) 0 1.5px,transparent 1.5px 22px),var(--fld)}
+.ends .art a{position:absolute;left:0;right:0;width:auto;top:clamp(-30px,-5cqi,-14px);bottom:0}.ends .art a:not(:only-child){width:64%;right:auto}.ends .art a+a{left:auto;right:0}
 .ends .face b{font-size:clamp(1.25rem,6.4cqi,1.7rem);margin:12px 4px 2px}
-.ends .day{position:absolute;left:0;right:0;top:.02em;text-align:center;font-size:min(32cqi,17rem);line-height:1;letter-spacing:-.05em;white-space:nowrap;color:color-mix(in oklab,var(--fld) 84%,var(--fink))}
-.ends .plain{container-type:inline-size}
-.ends .plain .day{color:color-mix(in oklab,var(--fld) 78%,#FFFCF5);font-size:min(23cqi,8rem);text-align:right;right:max(20px,3vw);top:50%;transform:translateY(-50%)}
-.ends .egm.plain .day{color:rgb(255 252 245 / .13)}
-.ends a img{filter:drop-shadow(0 10px 12px rgb(0 0 0 / .26))}
-.ends li:has(.cover) .day{position:static;order:2;color:inherit;font-size:clamp(2.8rem,5vw,4.4rem);text-align:left;padding:16px max(20px,3vw) 0;line-height:1}
-.ends li:has(.cover)>div{order:3}
-.ends .egm{background:var(--fink);color:#FFFCF5}
-.ends a{position:absolute;right:0;bottom:0;top:16px;width:46%}.ends a+a{right:32%}
-.ends a img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
-.ends div{position:relative;max-width:62%;font-weight:700}
-.ends .egm div{max-width:none}
-.ends li:has(.cover){flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0}.ends .cover{display:block;width:100%;aspect-ratio:16/9;flex:none;object-fit:cover}.ends .cover~div{max-width:none;padding:6px max(20px,3vw) 26px}
-.ends b{display:block;font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.4rem,3.3vw,2.7rem);line-height:1.35;margin:4px 0 6px;overflow-wrap:anywhere;text-wrap:balance}
-.ends small{font-size:.9rem}
+.art img{width:100%;height:100%;object-fit:cover;object-position:50% 0;filter:drop-shadow(0 10px 12px rgb(0 0 0 / .26))}
 .ends :focus-visible{outline-color:currentColor;outline-offset:-4px}
 .fan{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}
 .fan span{position:absolute;aspect-ratio:16/9;display:grid;place-items:center;padding:8px;background:#1A1A22;color:#FFFCF5;border:3px solid #FFFCF5;border-radius:3px;box-shadow:0 8px 22px rgb(0 0 0 / .34);overflow:hidden;
@@ -251,7 +242,6 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 @media print{.rv{opacity:1;transform:none}}
 .empty{text-align:center;color:var(--muted);padding:120px 20px}
 
-@media (max-width:1240px){.ends .deal{padding-top:66px}}   /* no room for 「PL卓納め」 beside the card */
 @media (max-width:980px){.cast>li{grid-column:span 3}}
 @media (max-width:640px){
   .stage{height:clamp(480px,80svh,680px)}
@@ -262,8 +252,8 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
   .wall{grid-template-columns:repeat(3,1fr);gap:16px 8px}
   .month{padding:8px 9px}.month b,.month b.two{font-size:2.9rem}.month span{font-size:.82rem}
   .one .nm{font-size:.88rem;margin-top:5px}.one .t{font-size:.7rem}
-  .plays i{--b:14px}.boxes{gap:3px}.cal,.cal li{gap:2px}.plays h2 span{margin-top:.45em}.ends .deal{--s:9%;padding-top:66px}.key{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:16px 14px}.key .all{margin-left:0}.cal li{grid-template-columns:2.2em repeat(31,1fr)}.cal li b{font-size:.8rem}.plays .cal i{width:100%;height:auto}.plays .cal i.see{border-width:1px}.sys{grid-template-columns:1fr 1fr;gap:26px 18px}.sys .big h3{font-size:1.25rem}
-  .ends{grid-template-columns:1fr}.ends li:not(.plain){min-height:300px}.ends .egm:not(.plain){min-height:150px}
+  .plays i{--b:14px}.boxes{gap:3px}.cal,.cal li{gap:2px}.plays h2 span{margin-top:.45em}.deal{--s:9%}.hand>*{width:70cqi}.key{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:16px 14px}.key .all{margin-left:0}.cal li{grid-template-columns:2.2em repeat(31,1fr)}.cal li b{font-size:.8rem}.plays .cal i{width:100%;height:auto}.plays .cal i.see{border-width:1px}.sys{grid-template-columns:1fr 1fr;gap:26px 18px}.sys .big h3{font-size:1.25rem}
+  .ends{grid-template-columns:1fr}
   .cast>li,.cast>li.b,.cast>li.a{grid-column:1/-1;grid-template-columns:40% 1fr;gap:16px;align-items:start}
   .cast>li.a{grid-template-columns:1fr}.a .log.long{columns:1}
   .others img:nth-child(n+4){display:none}
@@ -498,9 +488,10 @@ function playsHTML(year){
   const ends = year < ny || nm === "12" ? ["PL", "GM"].filter(k => y.last?.[k]?.title).map(k => {
     const l = y.last[k], found = k === "PL" ? cast(l) : [], who = k === "PL" && l.plan && !found.length ? planned(l) : found;
     // As PL the character stands there; the 卓報告's cover is for GM, and for a session whose character isn't known.
+    const side = `<h3 class="side"><em>${k}</em>卓納め${l.plan && !l.played ? "<small>（予定）</small>" : ""}</h3>`;
     const cover = okImg(l.image) && !who.some(p => okImg(p.face.image));
-    if (k === "PL" && who.some(p => okImg(p.face.image))) return `<li class="epl deal"><h3>PL卓納め${l.plan && !l.played ? "（予定）" : ""}</h3>${cardBack("b1")}${cardBack("b2")}<div class="face"><p><time datetime="${l.date}">${md(l.date)}</time></p><div class="art">${who.map(p => `<a href="${linkOf(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}</div><b>${esc(l.title)}</b><small>${who.map(p => esc(p.name)).join("、")}</small></div></li>`;
-    return `<li class="${k === "PL" ? "epl" : "egm"}${cover || who.some(p => okImg(p.face.image)) ? "" : " plain"}"><time class="day num" datetime="${l.date}"${cover ? "" : ` aria-hidden="true"`}>${md(l.date)}</time>${who.map(p => `<a href="${linkOf(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}${cover ? `<img class="cover" src="${esc(l.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<div><span>${k}卓納め${cover ? "" : `　${md(l.date)}`}${l.plan && !l.played ? "（予定）" : ""}</span><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></li>`;
+    if (k === "PL" && who.some(p => okImg(p.face.image))) return `<li class="epl deal">${side}<div class="hand">${cardBack("b1")}${cardBack("b2")}<div class="face"><p><time datetime="${l.date}">${md(l.date)}</time></p><div class="art">${who.map(p => `<a href="${linkOf(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}</div><b>${esc(l.title)}</b><small>${who.map(p => esc(p.name)).join("、")}</small></div></div></li>`;
+    return `<li class="${k === "PL" ? "epl" : "egm"}${cover ? "" : " plain"}">${side}${cover ? `<img class="cover" src="${esc(l.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<div class="told"><time class="num" datetime="${l.date}">${md(l.date)}</time><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></li>`;
   }) : [];
   return `</div>
   <section class="plays" aria-labelledby="playsh"><div class="wrap">
