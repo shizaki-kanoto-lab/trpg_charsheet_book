@@ -163,6 +163,8 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .side{position:relative;margin:0;padding:clamp(20px,2.3vw,30px) max(20px,3vw) clamp(18px,2vw,26px);background:var(--fink);color:#FFFCF5;font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,3.1vw,2.6rem);line-height:1;white-space:nowrap}
 .side::after{content:"";position:absolute;inset:6px 0;border-block:1px solid var(--fld);pointer-events:none}.side em{color:var(--fld)}
 .egm .side{background:var(--fld);color:var(--fink)}.egm .side::after{border-color:var(--fink)}.egm .side em{color:inherit}
+/* Side by side, the bands sit at opposite corners: PL at the top left, GM at the bottom right. */
+@media (min-width:641px){.egm .side{order:1;text-align:right}}
 .side em{font-style:normal;font-size:2.35em;line-height:.8;letter-spacing:-.04em;margin-right:.07em}.side small{font-size:.5em}
 .ends b{display:block;font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.4rem,3.3vw,2.7rem);line-height:1.35;margin:4px 0 6px;overflow-wrap:anywhere;text-wrap:balance}
 .ends small{font-size:.9rem}.ends .side small{font-size:.5em}
