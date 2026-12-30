@@ -163,17 +163,19 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 /* The PL side is the same studio as the group photo, in a paler paper: the day stands on the wall as the year does, the character in front. */
 .ends .epl{container-type:inline-size;color:var(--fink);background:linear-gradient(to bottom,transparent 72%,rgb(0 0 0 / .1) 82%,rgb(255 255 255 / .16) 100%),radial-gradient(80% 80% at 62% 34%,rgb(255 255 255 / .5),transparent),color-mix(in oklab,var(--fld) 62%,#FFFCF5)}
 /* With a character it is a card dealt on a harlequin cloth, two more behind it showing their backs; the character steps out of the frame. */
-.ends .deal{--lo:color-mix(in oklab,var(--fld) 76%,#FFFCF5);--hi:color-mix(in oklab,var(--fld) 58%,#FFFCF5);display:grid;place-items:center;padding:clamp(28px,2.6vw,36px) 20px clamp(40px,3.6vw,46px);
+.ends .deal{--lo:color-mix(in oklab,var(--fld) 76%,#FFFCF5);--hi:color-mix(in oklab,var(--fld) 58%,#FFFCF5);display:grid;place-items:center;padding:clamp(28px,2.6vw,36px) 20px clamp(48px,4.4vw,56px);
   background:linear-gradient(to bottom right,var(--lo) 25%,transparent 0),linear-gradient(to bottom left,var(--lo) 25%,transparent 0),linear-gradient(to top right,var(--lo) 25%,transparent 0),linear-gradient(to top left,var(--lo) 25%,transparent 0),var(--hi);background-size:72px 116px;background-position:50% 50%}
-.deal>*{grid-area:1/1;width:min(376px,76cqi);aspect-ratio:5/7.1;border-radius:14px;box-shadow:0 14px 30px rgb(0 0 0 / .26)}
-.deal .back{border:9px solid #FFFCF5;transition:transform 1s cubic-bezier(.16,1,.3,1) .25s;
-  background:repeating-linear-gradient(45deg,var(--l) 0 1.5px,transparent 1.5px 15px),repeating-linear-gradient(-45deg,var(--l) 0 1.5px,transparent 1.5px 15px),var(--c)}
-.deal .b1{--c:var(--fink);--l:var(--fld);transform:translate(calc(var(--s,17%)*-1),4%) rotate(-10deg)}
-.deal .b2{--c:var(--fld);--l:var(--fink);transform:translate(var(--s,17%),4%) rotate(9deg)}
+.deal>h3{position:absolute;left:max(20px,3vw);top:22px;margin:0;font-family:var(--f-mincho);font-weight:800;font-size:1.15rem;line-height:1.3}
+.deal>:not(h3){grid-area:1/1;width:min(376px,76cqi);aspect-ratio:5/7.1;border-radius:14px;box-shadow:0 14px 30px rgb(0 0 0 / .26)}
+/* The backs: 20-sided dice strewn over the color, inside a double frame. */
+.deal .back{display:block;overflow:hidden;background:var(--c);color:var(--l);transition:transform 1s cubic-bezier(.16,1,.3,1) .25s}
+.deal .back svg{display:block;width:100%;height:100%}
+.deal .b1{--c:var(--fink);--l:color-mix(in oklab,var(--fld) 80%,#FFFCF5);transform:translate(calc(var(--s,17%)*-1),6%) rotate(-10deg)}
+.deal .b2{--c:color-mix(in oklab,var(--fld) 72%,var(--fink));--l:#FFFCF5;transform:translate(var(--s,17%),6%) rotate(9deg)}
 .rv.deal:not(.in) .back{transform:none}
 .ends .face{position:relative;max-width:none;display:flex;flex-direction:column;padding:12px 14px 16px;background:#FFFCF5;text-align:center}
 .face::after{content:"";position:absolute;inset:6px;border:1px solid color-mix(in oklab,var(--fld) 70%,var(--fink));border-radius:9px;pointer-events:none}
-.ends .face p{display:flex;justify-content:space-between;align-items:center;margin:0 4px 6px;line-height:1.2;font-size:.82rem}
+.ends .face p{text-align:left;margin:0 4px 6px;line-height:1.2;font-size:.82rem}
 .face time{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.35rem,5.4cqi,1.75rem)}
 .ends .art{flex:1;min-height:0;max-width:none;clip-path:inset(-60px 0 0 0);background:radial-gradient(75% 60% at 50% 38%,rgb(255 255 255 / .55),transparent),repeating-linear-gradient(45deg,rgb(255 252 245 / .5) 0 1.5px,transparent 1.5px 22px),repeating-linear-gradient(-45deg,rgb(255 252 245 / .5) 0 1.5px,transparent 1.5px 22px),var(--fld)}
 .ends .art a{left:0;right:0;width:auto;top:clamp(-30px,-5cqi,-14px);bottom:0}.ends .art a:not(:only-child){width:64%;right:auto}.ends .art a+a{left:auto;right:0}
@@ -249,6 +251,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 @media print{.rv{opacity:1;transform:none}}
 .empty{text-align:center;color:var(--muted);padding:120px 20px}
 
+@media (max-width:1240px){.ends .deal{padding-top:66px}}   /* no room for 「PL卓納め」 beside the card */
 @media (max-width:980px){.cast>li{grid-column:span 3}}
 @media (max-width:640px){
   .stage{height:clamp(480px,80svh,680px)}
@@ -259,7 +262,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
   .wall{grid-template-columns:repeat(3,1fr);gap:16px 8px}
   .month{padding:8px 9px}.month b,.month b.two{font-size:2.9rem}.month span{font-size:.82rem}
   .one .nm{font-size:.88rem;margin-top:5px}.one .t{font-size:.7rem}
-  .plays i{--b:14px}.boxes{gap:3px}.cal,.cal li{gap:2px}.plays h2 span{margin-top:.45em}.deal{--s:9%}.key{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:16px 14px}.key .all{margin-left:0}.cal li{grid-template-columns:2.2em repeat(31,1fr)}.cal li b{font-size:.8rem}.plays .cal i{width:100%;height:auto}.plays .cal i.see{border-width:1px}.sys{grid-template-columns:1fr 1fr;gap:26px 18px}.sys .big h3{font-size:1.25rem}
+  .plays i{--b:14px}.boxes{gap:3px}.cal,.cal li{gap:2px}.plays h2 span{margin-top:.45em}.ends .deal{--s:9%;padding-top:66px}.key{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:16px 14px}.key .all{margin-left:0}.cal li{grid-template-columns:2.2em repeat(31,1fr)}.cal li b{font-size:.8rem}.plays .cal i{width:100%;height:auto}.plays .cal i.see{border-width:1px}.sys{grid-template-columns:1fr 1fr;gap:26px 18px}.sys .big h3{font-size:1.25rem}
   .ends{grid-template-columns:1fr}.ends li:not(.plain){min-height:300px}.ends .egm:not(.plain){min-height:150px}
   .cast>li,.cast>li.b,.cast>li.a{grid-column:1/-1;grid-template-columns:40% 1fr;gap:16px;align-items:start}
   .cast>li.a{grid-template-columns:1fr}.a .log.long{columns:1}
@@ -450,6 +453,14 @@ function daysHTML(year, days){
     <ol class="cal" aria-hidden="true">${rows}</ol>
     <p class="how">1マスが1日です。同じ日に何卓あっても1日と数えています。</p></div>`;
 }
+const cardBack = id => {
+  // A 20-sided die seen from a corner: a hexagon, the face in front, and the edges between them.
+  const die = (x, y, r, turn) => { const at = (k, a) => [k * r * Math.cos(a * Math.PI / 180), k * r * Math.sin(a * Math.PI / 180)].map(v => v.toFixed(1)).join(" "), a = [-90, -30, 30, 90, 150, 210];
+    return `<path transform="translate(${x} ${y}) rotate(${turn})" d="M${a.map(v => at(1, v)).join("L")}ZM${[-90, 30, 150].map(v => at(.6, v)).join("L")}Z${[[-90, -90], [-90, -30], [-90, 210], [30, 30], [30, -30], [30, 90], [150, 150], [150, 210], [150, 90]].map(([p, q]) => `M${at(.6, p)}L${at(1, q)}`).join("")}"/>`; };
+  const star = (x, y, r) => `<path fill="currentColor" stroke="none" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z"/>`;
+  return `<i class="back ${id}" aria-hidden="true"><svg viewBox="0 0 250 355" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><defs><pattern id="${id}" width="52" height="64" patternUnits="userSpaceOnUse" x="21" y="17.5">${die(13, 16, 11.5, 0)}${die(39, 48, 11.5, 180)}${star(39, 16, 5)}${star(13, 48, 5)}</pattern></defs>
+    <rect x="7" y="7" width="236" height="341" rx="6" stroke-width="2.4"/><rect x="12.5" y="12.5" width="225" height="330" rx="3" stroke-width=".9"/><rect x="21" y="17.5" width="208" height="320" fill="url(#${id})" stroke="none"/></svg></i>`;
+};
 function playsHTML(year){
   const y = S.years[year];
   const rows = Object.entries(y?.systems || {}).map(([k, v]) => ({name: TAKU_SYS[k] || k, other: k === "他システム", order: y.order?.[k] || "", v: {PL: v.PL || 0, GM: (v.GM || 0) + (v.SGM || 0), "見学": v["見学"] || 0}}));
@@ -474,7 +485,7 @@ function playsHTML(year){
     const l = y.last[k], found = k === "PL" ? cast(l) : [], who = k === "PL" && l.plan && !found.length ? planned(l) : found;
     // As PL the character stands there; the 卓報告's cover is for GM, and for a session whose character isn't known.
     const cover = okImg(l.image) && !who.some(p => okImg(p.face.image));
-    if (k === "PL" && who.some(p => okImg(p.face.image))) return `<li class="epl deal"><i class="back b1" aria-hidden="true"></i><i class="back b2" aria-hidden="true"></i><div class="face"><p><time datetime="${l.date}">${md(l.date)}</time><span>PL卓納め${l.plan && !l.played ? "（予定）" : ""}</span></p><div class="art">${who.map(p => `<a href="${linkOf(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}</div><b>${esc(l.title)}</b><small>${who.map(p => esc(p.name)).join("、")}</small></div></li>`;
+    if (k === "PL" && who.some(p => okImg(p.face.image))) return `<li class="epl deal"><h3>PL卓納め${l.plan && !l.played ? "（予定）" : ""}</h3>${cardBack("b1")}${cardBack("b2")}<div class="face"><p><time datetime="${l.date}">${md(l.date)}</time></p><div class="art">${who.map(p => `<a href="${linkOf(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}</div><b>${esc(l.title)}</b><small>${who.map(p => esc(p.name)).join("、")}</small></div></li>`;
     return `<li class="${k === "PL" ? "epl" : "egm"}${cover || who.some(p => okImg(p.face.image)) ? "" : " plain"}"><time class="day num" datetime="${l.date}"${cover ? "" : ` aria-hidden="true"`}>${md(l.date)}</time>${who.map(p => `<a href="${linkOf(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}${cover ? `<img class="cover" src="${esc(l.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<div><span>${k}卓納め${cover ? "" : `　${md(l.date)}`}${l.plan && !l.played ? "（予定）" : ""}</span><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></li>`;
   }) : [];
   return `</div>
