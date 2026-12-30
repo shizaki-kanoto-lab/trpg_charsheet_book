@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Bodoni+Moda:ital,opsz,wght@1,6..96,500&family=Zen+Kaku+Gothic+New:wght@400;700&family=Cormorant+Garamond:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700&family=Cormorant+Garamond:wght@500&display=swap">
 <script>
 /* Theme: "light" / "dark" chosen with the theme button, or follow the OS when nothing is saved.
    Shared by the sheet book and the gallery (same localStorage key). Runs before paint. */
@@ -33,7 +33,6 @@
   --accent:#8E2E3B; --accent-2:#2D3F63; --band:#16151C; --band-ink:#F6F1E7;
   --f-mincho:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
   --f-sans:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
-  --f-num:"Bodoni Moda","Didot","Shippori Mincho B1",serif;   /* the numbers: a thin, slanted face against the heavy mincho */
   --f-latin:"Cormorant Garamond","Times New Roman",serif;
   color-scheme:light;
 }
@@ -127,9 +126,10 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .plays{background:radial-gradient(80% 60% at 50% 30%,rgb(255 255 255 / .22),transparent),var(--fld);color:var(--fink);margin-top:clamp(56px,9vw,104px);padding:clamp(40px,6vw,76px) 0 clamp(36px,5vw,60px)}
 .plays b,.plays h3{font-family:var(--f-mincho);font-weight:800}
 .plays h2{margin:0;font-size:clamp(1.7rem,4.6vw,3rem);line-height:1}
-.num{font-family:var(--f-num)!important;font-weight:500!important;font-style:italic;font-variant-numeric:lining-nums}
+.num{font-family:var(--f-mincho);font-weight:800}
+.num.run{display:inline-block;white-space:nowrap}   /* counting up (countUp): as wide as when done, so that nothing beside it moves */
 .plays h2 span{display:inline-block}
-.plays h2 b{font-size:clamp(8rem,25vw,19rem);line-height:.8;letter-spacing:-.045em;margin:0 .09em 0 0}
+.plays h2 b{font-size:clamp(6.4rem,20vw,15rem);line-height:.86;letter-spacing:-.04em;margin-right:.05em}
 .plays i{display:block;width:var(--b,20px);height:var(--b,20px)}
 .plays i.pl{background:#FFFCF5}.plays i.gm{background:var(--fink)}.plays i.see{border:2px solid var(--fink)}
 /* The split of the number above as one long bar, in the colors of the squares; the figures stand under it. */
@@ -138,19 +138,19 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .key{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:18px clamp(30px,5vw,72px);margin:20px 0 clamp(38px,5vw,64px);font-weight:700}
 .key li{display:grid;justify-items:start;align-content:start}
 .key span{display:inline-flex;align-items:center;gap:8px;font-size:.92rem}.key i{--b:14px}
-.key b{font-size:clamp(3rem,5.4vw,4.4rem);line-height:1.12;letter-spacing:-.02em}.key b small{font-size:.5em;letter-spacing:0;margin-left:.08em}
+.key b{font-size:clamp(2.5rem,4.4vw,3.6rem);line-height:1.2;letter-spacing:-.02em}.key b small{font-size:.5em;letter-spacing:0;margin-left:.08em}
 .key em{font-style:normal;font-size:.85rem;line-height:1.5}
 .key .all{margin-left:auto}
 .sys{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:34px 34px}
 .sys .big{grid-column:1/-1}
 .sys h3{margin:0;font-size:1.05rem;line-height:1.4}.sys .big h3{font-size:1.6rem}
-.sys p{margin:0;font-weight:700;font-size:.92rem;font-variant-numeric:tabular-nums}.sys p b{font-size:2.7rem;line-height:1.15;letter-spacing:-.02em;margin-right:.1em}.sys .big p b{font-size:clamp(4rem,7vw,5.6rem);line-height:1}
+.sys p{margin:0;font-weight:700;font-size:.92rem;font-variant-numeric:tabular-nums}.sys p b{font-size:2.1rem;line-height:1.25;letter-spacing:-.02em;margin-right:.1em}.sys .big p b{font-size:clamp(3.2rem,5.6vw,4.6rem);line-height:1.1}
 .boxes{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 6px}
 .plays i.both{background:linear-gradient(135deg,#FFFCF5 50%,var(--fink) 50%)}.plays i.no{background:rgb(26 26 34 / .1)}
 .days{margin-top:clamp(56px,8vw,100px)}
 .cal{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-width:900px}
 .cal li{display:grid;grid-template-columns:3em repeat(31,1fr);gap:4px;align-items:center}
-.cal li b{font-size:1.35rem;line-height:1;white-space:nowrap}.cal small{font-size:.7em}
+.cal li b{font-size:1.05rem;line-height:1;white-space:nowrap}.cal small{font-size:.7em}
 .plays .cal i{width:100%;height:auto;aspect-ratio:1}
 .rv.cal i:not(.no){transform:scale(0);transition:transform .45s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--k)*5ms + .1s)}.rv.cal.in i:not(.no){transform:none}
 .how{margin:34px 0 0;font-size:.88rem;font-weight:700}
@@ -162,12 +162,12 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 @media (min-width:641px){.ends:has(.epl:not(.plain)):has(.egm.plain){grid-template-columns:3fr 2fr}.ends:has(.epl.plain):has(.egm:not(.plain)){grid-template-columns:2fr 3fr}}
 /* The PL side is the same studio as the group photo, in a paler paper: the day stands on the wall as the year does, the character in front. */
 .ends .epl{container-type:inline-size;color:var(--fink);background:linear-gradient(to bottom,transparent 72%,rgb(0 0 0 / .1) 82%,rgb(255 255 255 / .16) 100%),radial-gradient(80% 80% at 62% 34%,rgb(255 255 255 / .5),transparent),color-mix(in oklab,var(--fld) 62%,#FFFCF5)}
-.ends .day{position:absolute;left:0;right:0;top:.02em;text-align:center;font-size:min(35cqi,19rem);line-height:1;letter-spacing:-.05em;white-space:nowrap;color:color-mix(in oklab,var(--fld) 84%,var(--fink))}
+.ends .day{position:absolute;left:0;right:0;top:.02em;text-align:center;font-size:min(32cqi,17rem);line-height:1;letter-spacing:-.05em;white-space:nowrap;color:color-mix(in oklab,var(--fld) 84%,var(--fink))}
 .ends .plain{container-type:inline-size}
-.ends .plain .day{color:color-mix(in oklab,var(--fld) 78%,#FFFCF5);font-size:min(25cqi,9rem);text-align:right;right:max(20px,3vw);top:50%;transform:translateY(-50%)}
+.ends .plain .day{color:color-mix(in oklab,var(--fld) 78%,#FFFCF5);font-size:min(23cqi,8rem);text-align:right;right:max(20px,3vw);top:50%;transform:translateY(-50%)}
 .ends .egm.plain .day{color:rgb(255 252 245 / .13)}
 .ends a img{filter:drop-shadow(0 10px 12px rgb(0 0 0 / .26))}
-.ends li:has(.cover) .day{position:static;order:2;color:inherit;font-size:clamp(3.4rem,6vw,5.4rem);text-align:left;padding:16px max(20px,3vw) 0;line-height:1}
+.ends li:has(.cover) .day{position:static;order:2;color:inherit;font-size:clamp(2.8rem,5vw,4.4rem);text-align:left;padding:16px max(20px,3vw) 0;line-height:1}
 .ends li:has(.cover)>div{order:3}
 .ends .egm{background:var(--fink);color:#FFFCF5}
 .ends a{position:absolute;right:0;bottom:0;top:16px;width:46%}.ends a+a{right:32%}
@@ -186,7 +186,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .fan img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .wall{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:22px 12px}
 .month{aspect-ratio:3/4;background:var(--fld);color:var(--fink);display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px 12px;font-family:var(--f-mincho);font-weight:800;align-self:start}
-.month b{font-size:clamp(4.4rem,9.4vw,6.6rem);line-height:.9;white-space:nowrap;letter-spacing:-.04em}.month b.two{font-size:clamp(3.8rem,7vw,5.2rem);letter-spacing:-.07em}.month b i{font-family:var(--f-mincho);font-weight:800;letter-spacing:0;font-style:normal;font-size:.34em;margin-left:.1em}
+.month b{font-size:clamp(3.4rem,8vw,5.4rem);line-height:1;white-space:nowrap}.month b.two{font-size:clamp(3.4rem,6.2vw,4.3rem);letter-spacing:-.04em}.month b i{font-style:normal;font-size:.34em;margin-left:.1em}
 .month span{font-size:1rem}
 .pic{position:relative;display:block;overflow:hidden;background:linear-gradient(to bottom,rgb(255 255 255 / .28),transparent 70%),color-mix(in srgb,var(--fld) 58%,#d8d4cc)}
 .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transition:transform .6s cubic-bezier(.16,1,.3,1)}
@@ -241,9 +241,9 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
   .years{gap:0;padding-right:62px;flex-wrap:nowrap}.years a{padding:9px 4px;font-size:.8rem}
   .row.front{height:52%}.row.back{height:47%;bottom:15%}
   .wall{grid-template-columns:repeat(3,1fr);gap:16px 8px}
-  .month{padding:8px 9px}.month b,.month b.two{font-size:3.4rem}.month span{font-size:.82rem}
+  .month{padding:8px 9px}.month b,.month b.two{font-size:2.9rem}.month span{font-size:.82rem}
   .one .nm{font-size:.88rem;margin-top:5px}.one .t{font-size:.7rem}
-  .plays i{--b:14px}.boxes{gap:3px}.cal,.cal li{gap:2px}.key{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:16px 14px}.key .all{margin-left:0}.cal li{grid-template-columns:2.2em repeat(31,1fr)}.cal li b{font-size:1rem}.plays .cal i{width:100%;height:auto}.plays .cal i.see{border-width:1px}.sys{grid-template-columns:1fr 1fr;gap:26px 18px}.sys .big h3{font-size:1.25rem}
+  .plays i{--b:14px}.boxes{gap:3px}.cal,.cal li{gap:2px}.plays h2 span{margin-top:.45em}.key{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:16px 14px}.key .all{margin-left:0}.cal li{grid-template-columns:2.2em repeat(31,1fr)}.cal li b{font-size:.8rem}.plays .cal i{width:100%;height:auto}.plays .cal i.see{border-width:1px}.sys{grid-template-columns:1fr 1fr;gap:26px 18px}.sys .big h3{font-size:1.25rem}
   .ends{grid-template-columns:1fr}.ends li:not(.plain){min-height:300px}.ends .egm:not(.plain){min-height:150px}
   .cast>li,.cast>li.b,.cast>li.a{grid-column:1/-1;grid-template-columns:40% 1fr;gap:16px;align-items:start}
   .cast>li.a{grid-template-columns:1fr}.a .log.long{columns:1}
@@ -886,6 +886,18 @@ let lastW = innerWidth;
 addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; const l = $("front")?.parentNode.lineup; if (l) lineup(...l); });
 /* Below the photo, things fade in as they are scrolled to, those that arrive together one after another.
    Without IntersectionObserver, or with reduced motion, everything is simply there. */
+// A number of the year counts up from 0 to what it is, fast at first and slowing down to the end.
+function countUp(b){
+  const t = b.firstChild, n = Number(t.data); if (!(n > 1)) return;
+  const ms = 700 + Math.min(n, 300) * 4, w = b.getBoundingClientRect().width, t0 = performance.now();
+  b.style.width = `${w}px`; b.classList.add("run"); t.data = "0";
+  const step = now => {
+    const x = Math.min(1, Math.max(0, now - t0) / ms);
+    t.data = String(Math.round(n * (1 - (1 - x) ** 4)));
+    if (x < 1 && b.isConnected) requestAnimationFrame(step); else { t.data = String(n); b.classList.remove("run"); b.style.width = ""; }
+  };
+  requestAnimationFrame(step);
+}
 function reveal(){
   if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const io = new IntersectionObserver(list => {
@@ -895,6 +907,7 @@ function reveal(){
       io.unobserve(e.target);
       e.target.style.transitionDelay = e.isIntersecting ? `${Math.min(n++, 8) * 70}ms` : "0ms";
       e.target.classList.add("in");
+      if (e.isIntersecting) for (const b of e.target.querySelectorAll("b.num")) if (b.closest(".plays")) countUp(b);
     }
   }, {rootMargin: "0px 0px -8% 0px"});
   for (const el of document.querySelectorAll(".lead, h2, .split, .key, .sys > li, .cal, .ends > li, .wall > li, .cast > li, .others > li")){ el.classList.add("rv"); io.observe(el); }
