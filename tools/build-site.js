@@ -498,15 +498,36 @@ function lastDays(plans, days) {
 // 「GM：」「PL：」 of the description, only tell sessions apart and go nowhere else; neither does the address.
 const namesIn = s => String(s || "").normalize("NFKC").toLowerCase().split(/[、,\/\s]+/).filter(n => n && n !== "しざき");
 const plainTitle = s => String(s || "").normalize("NFKC").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
-function icsEvents(ics) {
+function icsEvents(ics, today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) {
   const text = v => v.replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1");
-  return ics.replace(/\r?\n[ \t]/g, "").split(/^BEGIN:VEVENT\r?$/m).slice(1).map(e => {
-    const get = k => (e.split(/^BEGIN:VALARM/m)[0].match(new RegExp(`^${k}(?:;[^:\\r\\n]*)?:(.*?)\\r?$`, "m")) || [])[1] || "";
-    const d = get("DTSTART").match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z?))?/), about = text(get("DESCRIPTION"));
-    if (!d || get("STATUS") === "CANCELLED") return null;
-    const day = `${d[1]}-${d[2]}-${d[3]}`, who = k => (about.match(new RegExp(`^\\s*${k}\\s*[：:；;](.*)$`, "m")) || [])[1] || "";
-    return { date: d[7] ? dayInJapan(`${day}T${d[4]}:${d[5]}:${d[6]}Z`) : day, title: text(get("SUMMARY")), names: namesIn(`${who("GM")}、${who("PL")}`) };
-  }).filter(Boolean);
+  const dayOf = v => {
+    const d = String(v).match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z?))?/);
+    return !d ? "" : d[7] ? dayInJapan(`${d[1]}-${d[2]}-${d[3]}T${d[4]}:${d[5]}:${d[6]}Z`) : `${d[1]}-${d[2]}-${d[3]}`;
+  };
+  const read = ics.replace(/\r?\n[ \t]/g, "").split(/^BEGIN:VEVENT\r?$/m).slice(1).map(e => {
+    const own = e.split(/^BEGIN:VALARM/m)[0], all = k => [...own.matchAll(new RegExp(`^${k}(?:;[^:\\r\\n]*)?:(.*?)\\r?$`, "gm"))].map(m => m[1]), get = k => all(k)[0] || "";
+    const about = text(get("DESCRIPTION")), who = k => (about.match(new RegExp(`^\\s*${k}\\s*[：:；;](.*)$`, "m")) || [])[1] || "";
+    return { uid: get("UID"), of: dayOf(get("RECURRENCE-ID")), rule: get("RRULE"), not: all("EXDATE").flatMap(v => v.split(",")).map(dayOf), off: get("STATUS") === "CANCELLED",
+      date: dayOf(get("DTSTART")), title: text(get("SUMMARY")), names: namesIn(`${who("GM")}、${who("PL")}`) };
+  });
+  // A repeating event is one entry; its days moved or cancelled one by one are entries of their own, with the day they stood for
+  const own = new Map();
+  for (const e of read) if (e.of) own.set(e.uid, [...(own.get(e.uid) || []), e.of]);
+  return read.filter(e => e.date && !e.off).flatMap(e => (e.rule && !e.of ? repeats(e.date, e.rule, dayOf, today).filter(d => !e.not.includes(d) && !(own.get(e.uid) || []).includes(d)) : [e.date])
+    .map(date => ({ date, title: e.title, names: e.names })));
+}
+// The days of a repeating event up to today: every n days, or every n weeks on some weekdays (others: the first day only)
+function repeats(first, rule, dayOf, today) {
+  const r = Object.fromEntries(rule.split(";").map(x => x.split("="))), n = +r.INTERVAL || 1, DAY = 864e5, t0 = Date.parse(first), week = t => Math.floor((t / DAY + 3) / 7);   // weeks from Monday
+  if (r.FREQ !== "DAILY" && r.FREQ !== "WEEKLY") return [first];
+  const on = r.BYDAY ? r.BYDAY.split(",").map(d => ["SU", "MO", "TU", "WE", "TH", "FR", "SA"].indexOf(d)) : r.FREQ === "WEEKLY" ? [new Date(t0).getUTCDay()] : null;
+  const end = [r.UNTIL ? dayOf(r.UNTIL) : today, today].sort()[0], days = [];
+  for (let t = t0; days.length < (+r.COUNT || Infinity); t += DAY) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    if (day > end) break;
+    if ((r.FREQ === "DAILY" ? (t - t0) / DAY : week(t) - week(t0)) % n === 0 && (!on || on.includes(new Date(t).getUTCDay()))) days.push(day);
+  }
+  return days;
 }
 async function calendarEvents() {
   if (!process.env.CALENDAR_ICS_URL) { console.log("CALENDAR_ICS_URLがないので、カレンダーは読みません"); return []; }
