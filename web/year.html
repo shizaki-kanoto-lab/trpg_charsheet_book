@@ -167,7 +167,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
   background:linear-gradient(to bottom right,var(--lo) 25%,transparent 0),linear-gradient(to bottom left,var(--lo) 25%,transparent 0),linear-gradient(to top right,var(--lo) 25%,transparent 0),linear-gradient(to top left,var(--lo) 25%,transparent 0),var(--hi);background-size:72px 116px;background-position:50% 50%}
 .deal>h3{position:absolute;left:max(20px,3vw);top:22px;margin:0;font-family:var(--f-mincho);font-weight:800;font-size:1.15rem;line-height:1.3}
 .deal>:not(h3){grid-area:1/1;width:min(376px,76cqi);aspect-ratio:5/7.1;border-radius:14px;box-shadow:0 14px 30px rgb(0 0 0 / .26)}
-/* The backs: 20-sided dice strewn over the color, inside a double frame. */
+/* The backs: dice of six kinds strewn over the color, inside a double frame. */
 .deal .back{display:block;overflow:hidden;background:var(--c);color:var(--l);transition:transform 1s cubic-bezier(.16,1,.3,1) .25s}
 .deal .back svg{display:block;width:100%;height:100%}
 .deal .b1{--c:var(--fink);--l:color-mix(in oklab,var(--fld) 80%,#FFFCF5);transform:translate(calc(var(--s,17%)*-1),6%) rotate(-10deg)}
@@ -453,13 +453,27 @@ function daysHTML(year, days){
     <ol class="cal" aria-hidden="true">${rows}</ol>
     <p class="how">1マスが1日です。同じ日に何卓あっても1日と数えています。</p></div>`;
 }
+// The six dice as line drawings about 25 across: the outline, then the edges inside it.
+const DICE = (() => {
+  const on = (r, a) => [r * Math.cos(a * Math.PI / 180), r * Math.sin(a * Math.PI / 180)].map(v => v.toFixed(1)).join(" "), ring = (r, from, n) => `M${Array.from({length: n}, (_, i) => on(r, from + i * 360 / n)).join("L")}Z`;
+  const edges = l => l.map(([r, a, s, b]) => `M${on(r, a)}L${on(s, b)}`).join("");
+  return [
+    "M0 -12L12.5 6L-1 11.5L-12.5 6ZM0 -12L-1 11.5",   // d4
+    ring(12, -90, 6) + "M0 0L0 12M0 0L10.4 -6M0 0L-10.4 -6",   // d6
+    "M0 -13L11 -6L11 6L0 13L-11 6L-11 -6ZM0 -13L11 6L-11 6Z",   // d8
+    "M0 -13L12.5 -2L12.5 3L0 13L-12.5 3L-12.5 -2ZM0 -13L7 2.5L0 6.5L-7 2.5ZM7 2.5L12.5 .5M-7 2.5L-12.5 .5M0 6.5L0 13",   // d10
+    ring(12.5, -90, 10) + ring(7.2, -90, 5) + edges([0, 1, 2, 3, 4].map(k => [7.2, k * 72 - 90, 12.5, k * 72 - 90])),   // d12
+    ring(12, -90, 6) + ring(7.2, -90, 3) + edges([[-90, -90], [-90, -30], [-90, 210], [30, 30], [30, -30], [30, 90], [150, 150], [150, 210], [150, 90]].map(([a, b]) => [7.2, a, 12, b])),   // d20
+  ];
+})();
+/* Only the outer edges of a back are seen, so each column runs through the kinds in turn, the next one starting half way. */
 const cardBack = id => {
-  // A 20-sided die seen from a corner: a hexagon, the face in front, and the edges between them.
-  const die = (x, y, r, turn) => { const at = (k, a) => [k * r * Math.cos(a * Math.PI / 180), k * r * Math.sin(a * Math.PI / 180)].map(v => v.toFixed(1)).join(" "), a = [-90, -30, 30, 90, 150, 210];
-    return `<path transform="translate(${x} ${y}) rotate(${turn})" d="M${a.map(v => at(1, v)).join("L")}ZM${[-90, 30, 150].map(v => at(.6, v)).join("L")}Z${[[-90, -90], [-90, -30], [-90, 210], [30, 30], [30, -30], [30, 90], [150, 150], [150, 210], [150, 90]].map(([p, q]) => `M${at(.6, p)}L${at(1, q)}`).join("")}"/>`; };
   const star = (x, y, r) => `<path fill="currentColor" stroke="none" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z"/>`;
-  return `<i class="back ${id}" aria-hidden="true"><svg viewBox="0 0 250 355" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><defs><pattern id="${id}" width="52" height="64" patternUnits="userSpaceOnUse" x="21" y="17.5">${die(13, 16, 11.5, 0)}${die(39, 48, 11.5, 180)}${star(39, 16, 5)}${star(13, 48, 5)}</pattern></defs>
-    <rect x="7" y="7" width="236" height="341" rx="6" stroke-width="2.4"/><rect x="12.5" y="12.5" width="225" height="330" rx="3" stroke-width=".9"/><rect x="21" y="17.5" width="208" height="320" fill="url(#${id})" stroke="none"/></svg></i>`;
+  const strewn = Array.from({length: 8}, (_, c) => Array.from({length: 5}, (_, r) => {
+    const x = 34 + c * 26, y = 33.5 + r * 64, low = c % 2 * 32;
+    return `<path transform="translate(${x} ${y + low}) rotate(${[-14, 9, 20, -7, 13][(r + c * 2) % 5]}) scale(.95)" d="${DICE[(r + [0, 3, 2, 5, 4, 1, 0, 3][c]) % 6]}"/>${star(x, y + 32 - low, 4.6)}`;
+  }).join("")).join("");
+  return `<i class="back ${id}" aria-hidden="true"><svg viewBox="0 0 250 355" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="7" y="7" width="236" height="341" rx="6" stroke-width="2.4"/><rect x="12.5" y="12.5" width="225" height="330" rx="3" stroke-width=".9"/>${strewn}</svg></i>`;
 };
 function playsHTML(year){
   const y = S.years[year];
