@@ -163,8 +163,6 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .side{position:relative;margin:0;padding:clamp(20px,2.3vw,30px) max(20px,3vw) clamp(18px,2vw,26px);background:var(--fink);color:#FFFCF5;font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,3.1vw,2.6rem);line-height:1;white-space:nowrap}
 .side::after{content:"";position:absolute;inset:6px 0;border-block:1px solid var(--fld);pointer-events:none}.side em{color:var(--fld)}
 .egm .side{background:var(--fld);color:var(--fink)}.egm .side::after{border-color:var(--fink)}.egm .side em{color:inherit}
-/* Side by side, the bands sit at opposite corners: GM at the top right, PL at the bottom left. */
-@media (min-width:641px){.epl .side{order:1}.egm .side{text-align:right}}
 .side em{font-style:normal;font-size:2.35em;line-height:.8;letter-spacing:-.04em;margin-right:.07em}.side small{font-size:.5em}
 .ends b{display:block;font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.4rem,3.3vw,2.7rem);line-height:1.35;margin:4px 0 6px;overflow-wrap:anywhere;text-wrap:balance}
 .ends small{font-size:.9rem}.ends .side small{font-size:.5em}
@@ -185,12 +183,16 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .ends .art a{position:absolute;left:0;right:0;width:auto;top:clamp(-30px,-5cqi,-14px);bottom:0}.ends .art a:not(:only-child){width:64%;right:auto}.ends .art a+a{left:auto;right:0}
 .ends .face b{font-size:clamp(1.25rem,6.4cqi,1.7rem);margin:12px 4px 2px}
 .art img{width:100%;height:100%;object-fit:cover;object-position:50% 0;filter:drop-shadow(0 10px 12px rgb(0 0 0 / .26))}
-/* A session without a character: its cover, whole, on a card laid sideways, with dice thrown around it. */
+/* A session without a character: its cover, whole, in a picture frame, the day on a plate above and the title on a ribbon below, with dice thrown around it. */
 /* The backs reach about 60px below the card: as much room under them as over it. */
 .hand:has(.back){padding-bottom:calc(min(376px,76cqi)*.16 + clamp(30px,3vw,40px))}
-.hand:has(.scene){padding-inline:0;padding-bottom:clamp(30px,3vw,40px)}.hand>.scene{width:min(760px,95cqi);aspect-ratio:auto;padding:10px 9px 14px;color:var(--fink)}
-.view{position:relative;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;background:radial-gradient(75% 90% at 50% 45%,rgb(255 255 255 / .55),transparent),var(--fld)}
-.view svg{width:34%;fill:none;stroke:var(--fink);stroke-width:.7;stroke-linejoin:round}.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hand:has(.scene){padding:clamp(40px,4vw,52px) 0 clamp(56px,5vw,68px)}.hand>.scene{width:min(760px,95cqi);aspect-ratio:auto;padding:clamp(11px,2.4cqi,16px);border:2px solid var(--fld);border-radius:0;background:var(--fink);color:#FFFCF5}
+.scene::after{inset:clamp(3px,.8cqi,5px);border-color:var(--fld);border-radius:0}
+.scene::before{content:"";position:absolute;inset:-9px;z-index:2;pointer-events:none;--k:conic-gradient(var(--tag,var(--fld)) 0 0);background:var(--k) 0 0/16px 16px,var(--k) 100% 0/16px 16px,var(--k) 0 100%/16px 16px,var(--k) 100% 100%/16px 16px;background-repeat:no-repeat}
+.ends .scene p{position:absolute;z-index:3;left:50%;top:0;translate:-50% -50%;margin:0;padding:3px 18px 5px;border:2px solid var(--fld);background:var(--fink)}
+.ends .scene b{position:absolute;z-index:3;left:50%;top:calc(100% - 24px);translate:-50% 0;width:max-content;max-width:91cqi;margin:0;padding:5px clamp(20px,4.6cqi,30px) 7px;background:var(--tag,var(--fld));color:var(--fink);clip-path:polygon(0 0,100% 0,calc(100% - 13px) 50%,100% 100%,0 100%,13px 50%)}.scene b small{display:block}.epl .scene{--tag:#FFFCF5}
+.view{position:relative;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;background:radial-gradient(75% 90% at 50% 45%,color-mix(in oklab,var(--fld) 45%,var(--fink)),var(--fink))}
+.view svg{width:34%;fill:none;stroke:var(--fld);stroke-width:.7;stroke-linejoin:round}.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hand>.thrown{position:absolute;inset:0;width:auto;aspect-ratio:auto;border-radius:0;box-shadow:none}
 .thrown svg{position:absolute;translate:-50% -50%;overflow:visible;fill:var(--fink);stroke:var(--fld);stroke-linejoin:round}.thrown path{vector-effect:non-scaling-stroke;stroke-width:2.2}
 .epl .thrown svg{fill:var(--lo);stroke:var(--fink)}
@@ -503,7 +505,7 @@ function playsHTML(year){
     const side = `<h3 class="side"><em>${k}</em>卓納め${l.plan && !l.played ? "<small>（予定）</small>" : ""}</h3>`;
     const cover = okImg(l.image) && !who.some(p => okImg(p.face.image));
     if (k === "PL" && who.some(p => okImg(p.face.image))) return `<li class="epl deal">${side}<div class="hand">${cardBack("b1")}${cardBack("b2")}<div class="face"><p><time datetime="${l.date}">${md(l.date)}</time></p><div class="art">${who.map(p => `<a href="${linkOf(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img ${BUST[p.key] ? `srcset="${BUST[p.key]}-small.webp 360w, ${BUST[p.key]}.webp 720w" sizes="(max-width:640px) 65vw, 350px" ` : ""}src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}</div><b>${esc(l.title)}</b><small>${who.map(p => esc(p.name)).join("、")}</small></div></div></li>`;
-    return `<li class="${k === "PL" ? "epl" : "egm"}">${side}<div class="hand">${thrown}<div class="face scene"><p><time datetime="${l.date}">${md(l.date)}</time></p><div class="view"><svg viewBox="-14 -14 28 28" aria-hidden="true"><path d="${DICE[5]}"/></svg>${cover ? `<img src="${esc(l.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</div><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></div></li>`;
+    return `<li class="${k === "PL" ? "epl" : "egm"}">${side}<div class="hand">${thrown}<div class="face scene"><p><time datetime="${l.date}">${md(l.date)}</time></p><div class="view"><svg viewBox="-14 -14 28 28" aria-hidden="true"><path d="${DICE[5]}"/></svg>${cover ? `<img src="${esc(l.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</div><b>${esc(l.title)}${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</b></div></div></li>`;
   }) : [];
   return `</div>
   <section class="plays" aria-labelledby="playsh"><div class="wrap">
