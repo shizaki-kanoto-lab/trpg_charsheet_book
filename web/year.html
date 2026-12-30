@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;700&family=Cormorant+Garamond:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Bodoni+Moda:ital,opsz,wght@1,6..96,500&family=Zen+Kaku+Gothic+New:wght@400;700&family=Cormorant+Garamond:wght@500&display=swap">
 <script>
 /* Theme: "light" / "dark" chosen with the theme button, or follow the OS when nothing is saved.
    Shared by the sheet book and the gallery (same localStorage key). Runs before paint. */
@@ -33,6 +33,7 @@
   --accent:#8E2E3B; --accent-2:#2D3F63; --band:#16151C; --band-ink:#F6F1E7;
   --f-mincho:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
   --f-sans:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  --f-num:"Bodoni Moda","Didot","Shippori Mincho B1",serif;   /* the numbers: a thin, slanted face against the heavy mincho */
   --f-latin:"Cormorant Garamond","Times New Roman",serif;
   color-scheme:light;
 }
@@ -126,21 +127,30 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .plays{background:radial-gradient(80% 60% at 50% 30%,rgb(255 255 255 / .22),transparent),var(--fld);color:var(--fink);margin-top:clamp(56px,9vw,104px);padding:clamp(40px,6vw,76px) 0 clamp(36px,5vw,60px)}
 .plays b,.plays h3{font-family:var(--f-mincho);font-weight:800}
 .plays h2{margin:0;font-size:clamp(1.7rem,4.6vw,3rem);line-height:1}
-.plays h2 b{font-size:clamp(6rem,19vw,14rem);line-height:.86;letter-spacing:-.04em;margin-right:.05em}
+.num{font-family:var(--f-num)!important;font-weight:500!important;font-style:italic;font-variant-numeric:lining-nums}
+.plays h2 span{display:inline-block}
+.plays h2 b{font-size:clamp(8rem,25vw,19rem);line-height:.8;letter-spacing:-.045em;margin:0 .09em 0 0}
 .plays i{display:block;width:var(--b,20px);height:var(--b,20px)}
 .plays i.pl{background:#FFFCF5}.plays i.gm{background:var(--fink)}.plays i.see{border:2px solid var(--fink)}
-.key{display:flex;flex-wrap:wrap;gap:4px 30px;margin:22px 0 clamp(30px,4.6vw,54px);font-weight:700}
-.key span{display:inline-flex;align-items:baseline;gap:8px}.key b{font-size:1.9rem;line-height:1.2}.key i{align-self:center}
+/* The split of the number above as one long bar, in the colors of the squares; the figures stand under it. */
+.split{display:flex;gap:4px;height:clamp(16px,2vw,24px);margin:clamp(30px,4vw,48px) 0 0}
+.plays .split i{width:auto;height:100%;flex:var(--n) 1 0;min-width:6px}
+.key{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:18px clamp(30px,5vw,72px);margin:20px 0 clamp(38px,5vw,64px);font-weight:700}
+.key li{display:grid;justify-items:start;align-content:start}
+.key span{display:inline-flex;align-items:center;gap:8px;font-size:.92rem}.key i{--b:14px}
+.key b{font-size:clamp(3rem,5.4vw,4.4rem);line-height:1.12;letter-spacing:-.02em}.key b small{font-size:.5em;letter-spacing:0;margin-left:.08em}
+.key em{font-style:normal;font-size:.85rem;line-height:1.5}
+.key .all{margin-left:auto}
 .sys{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:34px 34px}
 .sys .big{grid-column:1/-1}
 .sys h3{margin:0;font-size:1.05rem;line-height:1.4}.sys .big h3{font-size:1.6rem}
-.sys p{margin:0;font-weight:700;font-size:.92rem;font-variant-numeric:tabular-nums}.sys p b{font-size:1.6rem;margin-right:.1em}.sys .big p b{font-size:2.6rem;line-height:1.2}
+.sys p{margin:0;font-weight:700;font-size:.92rem;font-variant-numeric:tabular-nums}.sys p b{font-size:2.7rem;line-height:1.15;letter-spacing:-.02em;margin-right:.1em}.sys .big p b{font-size:clamp(4rem,7vw,5.6rem);line-height:1}
 .boxes{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 6px}
 .plays i.both{background:linear-gradient(135deg,#FFFCF5 50%,var(--fink) 50%)}.plays i.no{background:rgb(26 26 34 / .1)}
 .days{margin-top:clamp(56px,8vw,100px)}
 .cal{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-width:900px}
-.cal li{display:grid;grid-template-columns:2.6em repeat(31,1fr);gap:4px;align-items:center}
-.cal li b{font-size:1.05rem;line-height:1}.cal small{font-size:.7em}
+.cal li{display:grid;grid-template-columns:3em repeat(31,1fr);gap:4px;align-items:center}
+.cal li b{font-size:1.35rem;line-height:1;white-space:nowrap}.cal small{font-size:.7em}
 .plays .cal i{width:100%;height:auto;aspect-ratio:1}
 .rv.cal i:not(.no){transform:scale(0);transition:transform .45s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--k)*5ms + .1s)}.rv.cal.in i:not(.no){transform:none}
 .how{margin:34px 0 0;font-size:.88rem;font-weight:700}
@@ -150,12 +160,21 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 /* Without a picture it is only as tall as its words, and the narrower one beside one with a picture. */
 .ends .plain{min-height:0;padding-block:clamp(34px,4vw,52px)}
 @media (min-width:641px){.ends:has(.epl:not(.plain)):has(.egm.plain){grid-template-columns:3fr 2fr}.ends:has(.epl.plain):has(.egm:not(.plain)){grid-template-columns:2fr 3fr}}
-.ends .epl{background:#FFFCF5;color:var(--fink)}.ends .egm{background:var(--fink);color:#FFFCF5}
+/* The PL side is the same studio as the group photo, in a paler paper: the day stands on the wall as the year does, the character in front. */
+.ends .epl{container-type:inline-size;color:var(--fink);background:linear-gradient(to bottom,transparent 72%,rgb(0 0 0 / .1) 82%,rgb(255 255 255 / .16) 100%),radial-gradient(80% 80% at 62% 34%,rgb(255 255 255 / .5),transparent),color-mix(in oklab,var(--fld) 62%,#FFFCF5)}
+.ends .day{position:absolute;left:0;right:0;top:.02em;text-align:center;font-size:min(35cqi,19rem);line-height:1;letter-spacing:-.05em;white-space:nowrap;color:color-mix(in oklab,var(--fld) 84%,var(--fink))}
+.ends .plain{container-type:inline-size}
+.ends .plain .day{color:color-mix(in oklab,var(--fld) 78%,#FFFCF5);font-size:min(25cqi,9rem);text-align:right;right:max(20px,3vw);top:50%;transform:translateY(-50%)}
+.ends .egm.plain .day{color:rgb(255 252 245 / .13)}
+.ends a img{filter:drop-shadow(0 10px 12px rgb(0 0 0 / .26))}
+.ends li:has(.cover) .day{position:static;order:2;color:inherit;font-size:clamp(3.4rem,6vw,5.4rem);text-align:left;padding:16px max(20px,3vw) 0;line-height:1}
+.ends li:has(.cover)>div{order:3}
+.ends .egm{background:var(--fink);color:#FFFCF5}
 .ends a{position:absolute;right:0;bottom:0;top:16px;width:46%}.ends a+a{right:32%}
 .ends a img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .ends div{position:relative;max-width:62%;font-weight:700}
 .ends .egm div{max-width:none}
-.ends li:has(.cover){flex-direction:column;align-items:stretch;justify-content:flex-end;padding:0}.ends .cover{display:block;width:100%;aspect-ratio:16/9;flex:1 1 auto;min-height:0;object-fit:cover}.ends .cover+div{max-width:none;padding:20px max(20px,3vw) 26px}
+.ends li:has(.cover){flex-direction:column;align-items:stretch;justify-content:flex-end;padding:0}.ends .cover{display:block;width:100%;aspect-ratio:16/9;flex:1 1 auto;min-height:0;object-fit:cover}.ends .cover~div{max-width:none;padding:6px max(20px,3vw) 26px}
 .ends b{display:block;font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.4rem,3.3vw,2.7rem);line-height:1.35;margin:4px 0 6px;overflow-wrap:anywhere;text-wrap:balance}
 .ends small{font-size:.9rem}
 .ends :focus-visible{outline-color:currentColor;outline-offset:-4px}
@@ -167,7 +186,7 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
 .fan img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .wall{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:22px 12px}
 .month{aspect-ratio:3/4;background:var(--fld);color:var(--fink);display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px 12px;font-family:var(--f-mincho);font-weight:800;align-self:start}
-.month b{font-size:clamp(3.4rem,8vw,5.4rem);line-height:1;white-space:nowrap}.month b.two{font-size:clamp(3.4rem,6.2vw,4.3rem);letter-spacing:-.04em}.month b i{font-style:normal;font-size:.34em;margin-left:.1em}
+.month b{font-size:clamp(4.4rem,9.4vw,6.6rem);line-height:.9;white-space:nowrap;letter-spacing:-.04em}.month b.two{font-size:clamp(3.8rem,7vw,5.2rem);letter-spacing:-.07em}.month b i{font-family:var(--f-mincho);font-weight:800;letter-spacing:0;font-style:normal;font-size:.34em;margin-left:.1em}
 .month span{font-size:1rem}
 .pic{position:relative;display:block;overflow:hidden;background:linear-gradient(to bottom,rgb(255 255 255 / .28),transparent 70%),color-mix(in srgb,var(--fld) 58%,#d8d4cc)}
 .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transition:transform .6s cubic-bezier(.16,1,.3,1)}
@@ -222,10 +241,10 @@ h2{font-family:var(--f-mincho);font-weight:800;font-size:clamp(1.7rem,4.6vw,3rem
   .years{gap:0;padding-right:62px;flex-wrap:nowrap}.years a{padding:9px 4px;font-size:.8rem}
   .row.front{height:52%}.row.back{height:47%;bottom:15%}
   .wall{grid-template-columns:repeat(3,1fr);gap:16px 8px}
-  .month{padding:8px 9px}.month b,.month b.two{font-size:2.9rem}.month span{font-size:.82rem}
+  .month{padding:8px 9px}.month b,.month b.two{font-size:3.4rem}.month span{font-size:.82rem}
   .one .nm{font-size:.88rem;margin-top:5px}.one .t{font-size:.7rem}
-  .plays i{--b:14px}.boxes{gap:3px}.cal,.cal li{gap:2px}.cal li{grid-template-columns:2em repeat(31,1fr)}.cal li b{font-size:.8rem}.plays .cal i{width:100%;height:auto}.plays .cal i.see{border-width:1px}.sys{grid-template-columns:1fr 1fr;gap:26px 18px}.sys .big h3{font-size:1.25rem}
-  .ends{grid-template-columns:1fr}.ends li:not(.plain){min-height:220px}.ends .egm:not(.plain){min-height:150px}
+  .plays i{--b:14px}.boxes{gap:3px}.cal,.cal li{gap:2px}.key{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:16px 14px}.key .all{margin-left:0}.cal li{grid-template-columns:2.2em repeat(31,1fr)}.cal li b{font-size:1rem}.plays .cal i{width:100%;height:auto}.plays .cal i.see{border-width:1px}.sys{grid-template-columns:1fr 1fr;gap:26px 18px}.sys .big h3{font-size:1.25rem}
+  .ends{grid-template-columns:1fr}.ends li:not(.plain){min-height:300px}.ends .egm:not(.plain){min-height:150px}
   .cast>li,.cast>li.b,.cast>li.a{grid-column:1/-1;grid-template-columns:40% 1fr;gap:16px;align-items:start}
   .cast>li.a{grid-template-columns:1fr}.a .log.long{columns:1}
   .others img:nth-child(n+4){display:none}
@@ -352,6 +371,11 @@ function yearStats(){
       if (x.date && (!r.date || x.date < r.date)) r.date = x.date;
       r.solo = r.solo && solo;
     }
+    // The year's last session as PL, played but still without a 卓報告: its day (from the calendar) stands in for the missing date.
+    for (const r of by.values()) if (!r.date) for (const {last} of Object.values(S.years || {})){
+      const l = last?.PL, key = t => String(t || "").normalize("NFKC").replace(/\s+/g, "");
+      if (l?.plan && l.played && key(l.title) && key(r.name).startsWith(key(l.title))) r.date = l.date;
+    }
     for (const r of by.values()) if (!r.date && !r.solo) undated.push({p, name: r.name});
     const dated = [...by.values()].filter(r => r.date).sort((a, b) => a.date.localeCompare(b.date));
     dated.forEach((r, i) => {
@@ -394,6 +418,9 @@ const lostOf = year => S.people.filter(p => okImg(p.face.image) && lostIn(p, yea
    Then the last session of the year on each side, with the characters who played it. */
 const TAKU_SYS = {CoC:"クトゥルフ神話TRPG", emoklore:"エモクロアTRPG", dx3rd:"ダブルクロス", gaiacare:"ガイアケアTRPG", "マダミス":"マーダーミステリー", "トーキョーNOVA":"トーキョーN◎VA", "他システム":"そのほか"};
 const SIDES = [["PL", "pl", "PL"], ["GM", "gm", "GM"], ["見学", "see", "見学"]];
+// The bar and the figures under it: `parts` [[number, class, label, note]], and `more`, a figure of its own at the end.
+const figures = (parts, more) => `<div class="split" aria-hidden="true">${parts.filter(x => x[0]).map(([x, c]) => `<i class="${c}" style="--n:${x}"></i>`).join("")}</div>
+    <ul class="key">${parts.filter(x => x[0]).map(([x, c, l, note]) => `<li><span><i class="${c}"></i>${l}</span><b class="num">${x}</b>${note ? `<em>${note}</em>` : ""}</li>`).join("")}${more}</ul>`;
 /* The year as a calendar, one row per month: the days with a session, as PL, as GM or both. */
 function daysHTML(year, days){
   const n = Object.keys(days || {}).length;
@@ -401,9 +428,9 @@ function daysHTML(year, days){
   const whole = new Date(year, 1, 29).getMonth() === 1 ? 366 : 365, two = v => String(v).padStart(2, "0");
   const cls = {P: "pl", G: "gm", B: "both", "見": "see"}, has = v => Object.values(days).filter(x => x === v).length;
   let k = 0;
-  const rows = Array.from({length: 12}, (_, m) => `<li><b>${m + 1}<small>月</small></b>${Array.from({length: new Date(year, m + 1, 0).getDate()}, (_, d) => { const v = days[two(m + 1) + two(d + 1)]; return `<i class="${cls[v] || "no"}"${v ? ` style="--k:${k++}" title="${m + 1}/${d + 1}"` : ""}></i>`; }).join("")}</li>`).join("");
-  return `<div class="days"><h2 id="daysh"><b>${n}</b>日、卓がありました</h2>
-    <p class="key"><span>${whole}日のうち <b>${Math.round(n / whole * 100)}%</b></span>${[["P", "PLの日"], ["G", "GMの日"], ["B", "両方の日"], ["見", "見学の日"]].filter(([v]) => has(v)).map(([v, l]) => `<span><i class="${cls[v]}"></i>${l} <b>${has(v)}</b></span>`).join("")}</p>
+  const rows = Array.from({length: 12}, (_, m) => `<li><b><span class="num">${m + 1}</span><small>月</small></b>${Array.from({length: new Date(year, m + 1, 0).getDate()}, (_, d) => { const v = days[two(m + 1) + two(d + 1)]; return `<i class="${cls[v] || "no"}"${v ? ` style="--k:${k++}" title="${m + 1}/${d + 1}"` : ""}></i>`; }).join("")}</li>`).join("");
+  return `<div class="days"><h2 id="daysh"><b class="num">${n}</b><span>日、卓がありました</span></h2>
+    ${figures([["P", "PLの日"], ["G", "GMの日"], ["B", "両方の日"], ["見", "見学の日"]].map(([v, l]) => [has(v), cls[v], l]), `<li class="all"><span>${whole}日のうち</span><b class="num">${Math.round(n / whole * 100)}<small>%</small></b></li>`)}
     <ol class="cal" aria-hidden="true">${rows}</ol>
     <p class="how">1マスが1日です。同じ日に何卓あっても1日と数えています。</p></div>`;
 }
@@ -417,7 +444,7 @@ function playsHTML(year){
   // Against the whole of the year before; a year still going on says up to when it counts.
   const before = Object.values(S.years[year - 1]?.systems || {}).reduce((s, v) => s + Object.values(v).reduce((a, b) => a + b, 0), 0);
   const [ty, tm, td] = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).split("-").map(Number);
-  const yoy = before ? `<span>前年比 <b>${Math.round(n / before * 100)}%</b> ${Number(year) === ty ? `${tm}/${td}時点、` : ""}${year - 1}年は${before}卓</span>` : "";
+  const yoy = before ? `<li class="all"><span>前年比</span><b class="num">${Math.round(n / before * 100)}<small>%</small></b><em>${Number(year) === ty ? `${tm}/${td}時点、` : ""}${year - 1}年は${before}卓</em></li>` : "";
   const pct = x => x / n < .01 ? "1%未満" : `${Math.round(x / n * 100)}%`;
   const total = SIDES.map(([k, c, l]) => [rows.reduce((s, r) => s + r.v[k], 0), c, l]).filter(x => x[0]);
   const boxes = r => [...r.order].map((x, i) => `<i class="${{P: "pl", G: "gm"}[x] || "see"}" style="--k:${i}"></i>`).join("");
@@ -431,13 +458,13 @@ function playsHTML(year){
     const l = y.last[k], found = k === "PL" ? cast(l) : [], who = k === "PL" && l.plan && !found.length ? planned(l) : found;
     // As PL the character stands there; the 卓報告's cover is for GM, and for a session whose character isn't known.
     const cover = okImg(l.image) && !who.some(p => okImg(p.face.image));
-    return `<li class="${k === "PL" ? "epl" : "egm"}${cover || who.some(p => okImg(p.face.image)) ? "" : " plain"}">${who.map(p => `<a href="${linkOf(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}${cover ? `<img class="cover" src="${esc(l.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<div><span>${k}卓納め　${md(l.date)}${l.plan && !l.played ? "（予定）" : ""}</span><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></li>`;
+    return `<li class="${k === "PL" ? "epl" : "egm"}${cover || who.some(p => okImg(p.face.image)) ? "" : " plain"}"><time class="day num" datetime="${l.date}"${cover ? "" : ` aria-hidden="true"`}>${md(l.date)}</time>${who.map(p => `<a href="${linkOf(p)}" target="_blank" rel="noopener" aria-label="${esc(p.name)}">${okImg(p.face.image) ? `<img src="${esc(p.face.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</a>`).join("")}${cover ? `<img class="cover" src="${esc(l.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<div><span>${k}卓納め${cover ? "" : `　${md(l.date)}`}${l.plan && !l.played ? "（予定）" : ""}</span><b>${esc(l.title)}</b>${who.length ? `<small>${who.map(p => esc(p.name)).join("、")}</small>` : ""}</div></li>`;
   }) : [];
   return `</div>
   <section class="plays" aria-labelledby="playsh"><div class="wrap">
-    <h2 id="playsh"><b>${n}</b>卓、遊びました</h2>
-    <p class="key">${yoy}${total.map(([x, c, l]) => `<span><i class="${c}"></i>${l} <b>${x}</b> ${pct(x)}</span>`).join("")}</p>
-    <ul class="sys">${rows.map((r, i) => `<li${r.n > 40 ? ` class="big"` : ""}><h3>${esc(r.name)}</h3><p><b>${r.n}</b>卓 ${pct(r.n)}</p><div class="boxes" aria-hidden="true">${boxes(r)}</div><p class="pg">${say(r)}</p></li>`).join("")}</ul>
+    <h2 id="playsh"><b class="num">${n}</b><span>卓、遊びました</span></h2>
+    ${figures(total.map(([x, c, l]) => [x, c, l, pct(x)]), yoy)}
+    <ul class="sys">${rows.map((r, i) => `<li${r.n > 40 ? ` class="big"` : ""}><h3>${esc(r.name)}</h3><p><b class="num">${r.n}</b>卓 ${pct(r.n)}</p><div class="boxes" aria-hidden="true">${boxes(r)}</div><p class="pg">${say(r)}</p></li>`).join("")}</ul>
     <p class="how">1マスが1卓で、左上から遊んだ順に並んでいます。GMにはKP・DL・SKPも入ります。</p>
     ${daysHTML(year, y.days)}
   </div></section>
@@ -475,7 +502,7 @@ function render(){
     <p class="lead">${bare ? `${year}年は<b>${Object.keys(S.years[year].days || {}).length}日</b>で<b>${takus}卓</b>を遊びました。` : `${year}年は<b>${made.length}人</b>を新しく作り、<b>${rank.length}人</b>が継続でシナリオに行きました。`}</p>
     ${playsHTML(year)}
     ${made.length ? `<h2>この年に作ったキャラクター</h2>
-    <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b${m > 9 ? ` class="two"` : ""}>${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li>${one(r.p, r)}</li>`).join("")}`).join("")}</ul>` : ""}
+    <ul class="wall">${[...months].map(([m, l]) => `<li class="month"><b class="num${m > 9 ? " two" : ""}">${Number(m)}<i>月</i></b><span>${l.length}人</span></li>${l.map(r => `<li>${one(r.p, r)}</li>`).join("")}`).join("")}</ul>` : ""}
     ${rank.length ? `<h2>続けて遊んだキャラクター</h2>
     ${more.length ? `<ol class="cast">${more.map(([p, l], i) => `<li class="${size(i)}${lostIn(p, year) ? " lost" : ""}"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}" tabindex="-1" aria-hidden="true">${pic(p, year)}</a><div><h3 class="who"><a href="${linkOf(p)}" target="_blank" rel="noopener" data-fan="${esc(p.key)}">${esc(p.name)}</a></h3><p class="times">この年に${l.length}回</p><ol class="log${l.length > 9 ? " long" : ""}">${l.map(r => { const eps = episodesOf(p, r.name, year); return eps.length > 1
       ? `<li><span class="d"></span><span>${esc(r.name)}</span><ol class="eps">${eps.map(e => `<li><span class="d">${md(e.date)}</span><span>${esc(e.ep)}</span></li>`).join("")}</ol></li>`
@@ -870,7 +897,7 @@ function reveal(){
       e.target.classList.add("in");
     }
   }, {rootMargin: "0px 0px -8% 0px"});
-  for (const el of document.querySelectorAll(".lead, h2, .key, .sys > li, .cal, .ends > li, .wall > li, .cast > li, .others > li")){ el.classList.add("rv"); io.observe(el); }
+  for (const el of document.querySelectorAll(".lead, h2, .split, .key, .sys > li, .cal, .ends > li, .wall > li, .cast > li, .others > li")){ el.classList.add("rv"); io.observe(el); }
 }
 const oldHash = () => { const y = (location.hash.match(/^#(\d{4})$/) || [])[1]; if (y) location.replace(`year${y}/`); return !!y; };
 addEventListener("hashchange", oldHash);

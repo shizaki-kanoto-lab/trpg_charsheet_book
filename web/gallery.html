@@ -888,6 +888,11 @@ function yearStats(){
       if (x.date && (!r.date || x.date < r.date)) r.date = x.date;
       r.solo = r.solo && solo;
     }
+    // The year's last session as PL, played but still without a 卓報告: its day (from the calendar) stands in for the missing date.
+    for (const r of by.values()) if (!r.date) for (const {last} of Object.values(S.years || {})){
+      const l = last?.PL, key = t => String(t || "").normalize("NFKC").replace(/\s+/g, "");
+      if (l?.plan && l.played && key(l.title) && key(r.name).startsWith(key(l.title))) r.date = l.date;
+    }
     for (const r of by.values()) if (!r.date && !r.solo) undated.push({p, name: r.name});
     const dated = [...by.values()].filter(r => r.date).sort((a, b) => a.date.localeCompare(b.date));
     dated.forEach((r, i) => {
