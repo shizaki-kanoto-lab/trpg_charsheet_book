@@ -459,7 +459,7 @@ function takuYears(sessions, plans = [], today = new Date(Date.now() + 9 * 3600e
   return years;
 }
 // Days with a session, added to years[…].days: a 卓報告 has only one date however many days it took, so the days of
-// セッション日程 (kept since 2026-08) and 通過日 of 通過記録 come on top. A year without any 卓報告 is left alone.
+// セッション日程 (kept since 2026-08; in the trash once finished) and 通過日 of 通過記録 come on top. A year without any 卓報告 is left alone.
 function addDays(years, list, today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)) {
   for (const { date, roles } of list) {
     const days = date && date.slice(0, 10) <= today && years[date.slice(0, 4)]?.days;
@@ -489,11 +489,43 @@ function planDays(plans, days, open = p => !p.reports.length && !["流卓", "完
 function lastDays(plans, days) {
   return new Map(plans.filter(p => p.reports.length === 1 && p.status !== "流卓").map(p => [p.reports[0], days.filter(d => !d.off && d.plans.includes(p.id)).map(d => dayInJapan(d.date)).filter(Boolean)]));
 }
+// The bot's `/卓 終了` moves all rows of the plan in セッション日程 to Notion's trash, the played ones too. Of the rows in
+// the trash, those of a finished plan that went there last, all at once, are its days; one trashed alone before that
+// was a day called off (日程未定). rows: [{id, plans, date, off, at: when it was last edited, i.e. trashed}].
+function finishedDays(plans, rows) {
+  return plans.filter(p => p.status === "完了").flatMap(p => {
+    const own = rows.filter(r => r.plans.includes(p.id)), end = Math.max(...own.map(r => Date.parse(r.at)));
+    return own.filter(r => end - Date.parse(r.at) <= 5 * 60e3).map(r => ({ ...r, plans: [p.id] }));
+  });
+}
+// The rows of セッション日程 in the trash: asked for all together, or, should Notion not give them so, one by one from
+// the plans, which still point to them.
+async function trashedRows(token, plans, known) {
+  const found = new Map(), gone = pg => pg.in_trash || pg.archived;
+  try {
+    let cursor;
+    do {
+      const r = await notionRequest(token, `/databases/${PLAN_DAYS_DB}/query`, { page_size: 100, in_trash: true, ...(cursor ? { start_cursor: cursor } : {}) });
+      for (const pg of r.results) if (gone(pg)) found.set(pg.id.replace(/-/g, ""), pg);
+      cursor = r.has_more ? r.next_cursor : null;
+      await notionSleep(NOTION_GAP_MS);
+    } while (cursor);
+  } catch (e) { console.log(`ゴミ箱の日程をまとめて読めませんでした (${e.message})`); }
+  const all = found.size, ids = [...new Set(plans.filter(p => p.status === "完了").flatMap(p => p.rows))].filter(id => !known.has(id) && !found.has(id));
+  for (const id of ids) {
+    try { const pg = await notionRequest(token, `/pages/${id}`); if (gone(pg)) found.set(id, pg); } catch { /* deleted for good */ }
+    await notionSleep(NOTION_GAP_MS);
+  }
+  console.log(`ゴミ箱の日程 ${found.size}行を読みました（まとめて ${all}行、1行ずつ ${found.size - all}/${ids.length}行）`);
+  return [...found.values()];
+}
 async function plannedSessions(token) {
   try {
     const plans = (await allPages(token, PLAN_DB)).map(pg => ({ id: pg.id.replace(/-/g, ""), title: prop(pg.properties["シナリオ名"]) || "", date: prop(pg.properties["セッション日時"]),
-      roles: prop(pg.properties["PL/GM"]) || [], status: pg.properties["状況"]?.status?.name || "", reports: prop(pg.properties["卓報告"]) || [] }));
-    const days = (await allPages(token, PLAN_DAYS_DB)).map(pg => ({ date: prop(pg.properties["日時"]), off: !!pg.properties["中止"]?.checkbox, plans: prop(pg.properties["卓"]) || [] }));
+      roles: prop(pg.properties["PL/GM"]) || [], status: pg.properties["状況"]?.status?.name || "", reports: prop(pg.properties["卓報告"]) || [], rows: prop(pg.properties["セッション日程"]) || [] }));
+    const row = pg => ({ id: pg.id.replace(/-/g, ""), date: prop(pg.properties["日時"]), off: !!pg.properties["中止"]?.checkbox, plans: prop(pg.properties["卓"]) || [], at: pg.last_edited_time });
+    const days = (await allPages(token, PLAN_DAYS_DB)).map(row);
+    days.push(...finishedDays(plans, (await trashedRows(token, plans, new Set(days.map(d => d.id)))).map(row)));
     const out = planDays(plans, days);
     console.log(`卓報告のない予定 ${out.length}日分を読みました`);
     // Days already played (before today): of every plan that has rows, and of those still without a 卓報告.
@@ -599,4 +631,4 @@ const yearPageFor = (html, y) => html.replaceAll("シザキカノトの一年", 
 
 const sharedPicture = (html, y) => html.replace("trpg_charsheet_book/og.jpg\"", `trpg_charsheet_book/og/year${y}.jpg"`);
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-else module.exports = { usePictureOf, copyLostImages, linesDated, sharedPicture, addDays, takuYears, planDays, lastDays, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
+else module.exports = { usePictureOf, copyLostImages, linesDated, sharedPicture, addDays, takuYears, planDays, lastDays, finishedDays, trashedRows, yearsOf, yearPageFor, kedamonoChars, houkagoChars, mamonoChars };
