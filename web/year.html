@@ -742,7 +742,7 @@ const cutout = p => load(own(photoOf(p)), true).then(i => new Promise(ok => {
     } catch { ok(null); }
   })).catch(() => null);
 // The owner wants these in the photo of the year whatever their picture is like and however little they played, even before their first session.
-const INVITED = {"2024": ["掌野佑里那", "瀧雪加", "felixexton", "四藤傑"], "2025": ["庵原郷", "須蛇宮夏子", "尼野真臣", "若泉虎", "村瀬羊弌", "oliverloake", "八榎樫礼慈", "宵宮燈子"], "2026": ["青木四月", "終夜依", "蓮比翼", "ryujikube", "宗方雷", "庵原郷", "朝衣日和"]};
+const INVITED = {"2024": ["掌野佑里那", "瀧雪加", "felixexton", "四藤傑"], "2025": ["庵原郷", "須蛇宮夏子", "尼野真臣", "若泉虎", "村瀬羊弌", "oliverloake", "八榎樫礼慈", "宵宮燈子"], "2026": ["青木四月", "終夜依", "蓮比翼", "ryujikube", "宗方雷", "庵原郷", "朝衣日和", "ambrosewrenfield"]};
 const ROOM = {"2024": 1, "2025": 3};   // more behind than usual, so that the invited push nobody out
 // Of those, in the front row: his chair and her long sword would be hidden behind others.
 const AHEAD = new Set(["庵原郷", "宵宮燈子"]);
@@ -921,6 +921,10 @@ function lineup(alive, lost, tall){
   }
   // A wide one at the left edge is pushed in front of the next head: the slimmer of the two stands there.
   if (tall && phone && B.length > 1 && back[0] - B[0].head * wide(B[0], B) < -wide(B[0], B) * .15 && wide(B[1], B) < wide(B[0], B)) swap(0, 1);
+  // The last place behind is right beside the last head in front: a short one is not seen there, and changes places with
+  // the one on the higher step beside it (朝衣 at 1280–1400px).
+  const z = B.length - 1;
+  if (tall && z > 0 && (B[z].k || 1) < .9 && !(B[z].down < 0) && B[z - 1].down < 0) [B[z - 1], B[z]] = [B[z], B[z - 1]];
   B.forEach((s, i) => put(s, B, back[i]));
   // A little further apart where they are next to each other.
   for (const [a, b] of kin) if (LEVEL.has(a.p.key) && B.includes(a) && B.includes(b)){
